@@ -1315,12 +1315,23 @@ if (!defined('BASE_URL')) {
         return seg.join(' &nbsp;&nbsp;&nbsp; ');
     }
 
+    function syncToastMarqueeSpeed(){
+        var message = toastText.querySelector('.sta-msg');
+        if(!message) return;
+
+        // Keep the ticker's pixel speed consistent regardless of message length.
+        var distance = message.getBoundingClientRect().width;
+        var duration = Math.max(24, distance / 18);
+        toastText.style.animationDuration = duration + 's';
+    }
+
     function showToast(items){
         if(!items || !items.length){ hideToast(); return; }
         if(Date.now() < dismissedUntil) return;
         var txt = buildAlertText(items);
         toastText.innerHTML = '<span class="sta-msg">' + txt + '</span><span class="sta-msg">' + txt + '</span>';
         toast.classList.add('show');
+        syncToastMarqueeSpeed();
         toast.setAttribute('aria-hidden', 'false');
         if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
     }
@@ -1408,6 +1419,7 @@ if (!defined('BASE_URL')) {
 
     window.addEventListener('resize', function(){
         if(dropdown.classList.contains('open') && activeBtn) setDropdownPos(activeBtn);
+        if(toast.classList.contains('show')) syncToastMarqueeSpeed();
     });
 
     document.addEventListener('scroll', function(){

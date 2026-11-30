@@ -2561,7 +2561,7 @@ PREMIUM NAVBAR V3
 .sta-runner{
     display:inline-block;
     white-space:nowrap;
-    animation:staMarquee 26s linear infinite;
+    animation:staMarquee 60s linear infinite;
     will-change:transform;
 }
 .stock-alert:hover .sta-runner{animation-play-state:paused}
