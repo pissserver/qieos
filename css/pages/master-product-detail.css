@@ -2151,6 +2151,72 @@ body {
     z-index: 1;
 }
 
+.info-card-header .detail-card-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.info-card-toggle {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, .36);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.info-card-toggle:hover {
+    background: rgba(255, 255, 255, .24);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .16);
+    transform: translateY(-1px);
+}
+
+.info-card-toggle:active {
+    transform: translateY(0);
+}
+
+.info-card-toggle:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
+.info-panel-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows .36s cubic-bezier(.2, .75, .25, 1), opacity .24s ease;
+}
+
+.info-panel-collapse.is-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+}
+
+.info-panel-content {
+    min-height: 0;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .info-panel-collapse,
+    .info-card-toggle {
+        transition: none;
+    }
+}
+
 /* ── Grid ── */
 .info-grid {
     display: grid;
@@ -2495,6 +2561,27 @@ body {
 
     .info-grid {
         grid-template-columns: 1fr;
+    }
+
+    .info-card-header {
+        gap: 12px;
+        padding: 18px 16px;
+    }
+
+    .info-card-header .detail-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+    }
+
+    .info-card-header .detail-card-title {
+        font-size: 16px;
+    }
+
+    .info-card-toggle {
+        gap: 7px;
+        padding: 9px 11px;
+        font-size: 13px;
     }
 
     .form-row {

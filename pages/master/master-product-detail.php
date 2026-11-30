@@ -421,13 +421,21 @@ $hidConv     = $hasConvUnit ? '' : ' style="display:none"';
     </div>
 
     <!-- INFO CARD -->
-    <div class="detail-card premium-card">
+    <div class="detail-card premium-card info-card">
         <div class="detail-card-inner">
-            <div class="detail-card-header">
+            <div class="detail-card-header info-card-header">
                 <div class="detail-card-icon"><i class="fas fa-th-large"></i></div>
                 <div class="detail-card-title">Informasi Lengkap</div>
+                <button type="button" class="info-card-toggle" id="infoPanelToggle"
+                    aria-expanded="true" aria-controls="infoPanelCollapse"
+                    aria-label="Sembunyikan informasi lengkap" title="Sembunyikan informasi lengkap">
+                    <i class="fas fa-chevron-up" aria-hidden="true"></i>
+                    <span>Sembunyikan</span>
+                </button>
             </div>
-            <div class="info-grid">
+            <div class="info-panel-collapse" id="infoPanelCollapse" aria-hidden="false">
+              <div class="info-panel-content">
+               <div class="info-grid">
                 <div class="info-item">
                     <div class="info-item-icon"><i class="fas fa-barcode"></i></div>
                     <div class="info-item-label">Kode Produk</div>
@@ -500,6 +508,8 @@ $hidConv     = $hasConvUnit ? '' : ' style="display:none"';
                         <span class="st-badge <?= $statusInfo['css'] ?>" id="infoStockStatus">
                             <i class="fas <?= $statusInfo['icon'] ?>"></i> <?= $statusInfo['label'] ?>
                         </span>
+                       </div>
+                      </div>
                     </div>
                 </div>
             </div>
@@ -524,6 +534,43 @@ $hidConv     = $hasConvUnit ? '' : ' style="display:none"';
 <?php include '../../script/footscript.php'; ?>
 
 <script>
+// Simpan preferensi panel informasi agar tetap konsisten saat halaman dibuka kembali.
+(function(){
+    var toggle = document.getElementById('infoPanelToggle');
+    var panel = document.getElementById('infoPanelCollapse');
+    if(!toggle || !panel) return;
+
+    var storageKey = 'qieos_master_product_detail_info_collapsed';
+    var isCollapsed = false;
+    try {
+        isCollapsed = window.localStorage.getItem(storageKey) === 'true';
+    } catch(error) {
+        console.warn('Preferensi panel informasi tidak dapat dibaca dari localStorage.', error);
+    }
+
+    function setCollapsed(collapsed){
+        isCollapsed = collapsed;
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.setAttribute('aria-label', collapsed ? 'Tampilkan informasi lengkap' : 'Sembunyikan informasi lengkap');
+        toggle.setAttribute('title', collapsed ? 'Tampilkan informasi lengkap' : 'Sembunyikan informasi lengkap');
+        panel.setAttribute('aria-hidden', String(collapsed));
+        toggle.querySelector('i').className = collapsed ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
+        toggle.querySelector('span').textContent = collapsed ? 'Tampilkan' : 'Sembunyikan';
+        panel.classList.toggle('is-collapsed', collapsed);
+
+        try {
+            window.localStorage.setItem(storageKey, String(collapsed));
+        } catch(error) {
+            console.warn('Preferensi panel informasi tidak dapat disimpan ke localStorage.', error);
+        }
+    }
+
+    setCollapsed(isCollapsed);
+    toggle.addEventListener('click', function(){
+        setCollapsed(!isCollapsed);
+    });
+})();
+
 // Toggle edit card
 var contentEl = document.querySelector('.content');
 document.getElementById('btnToggleEdit').addEventListener('click', function(){
