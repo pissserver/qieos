@@ -1423,8 +1423,8 @@ if (!defined('BASE_URL')) {
     });
 
     document.addEventListener('scroll', function(){
-        if(dropdown.classList.contains('open')) closeDropdown();
-    }, true);
+        if(dropdown.classList.contains('open') && activeBtn) setDropdownPos(activeBtn);
+    }, {capture: true, passive: true});
 
     document.addEventListener('click', function(e){
         if(dropdown.classList.contains('open')){
