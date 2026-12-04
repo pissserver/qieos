@@ -1690,3 +1690,102 @@
     .item-row .item-product .select2-container--default .select2-selection--single .select2-selection__clear{
         line-height:36px;
     }
+
+    .purchase-form-preview{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:16px;
+        min-width:0;
+        margin:-8px 0 18px;
+        padding:14px 18px;
+        border:1px solid #dbeafe;
+        border-radius:16px;
+        background:linear-gradient(110deg,#fff 0%,#f8faff 55%,#eef2ff 100%);
+        box-shadow:0 6px 18px rgba(49,46,129,.07),inset 0 1px 0 rgba(255,255,255,.9);
+    }
+
+    .purchase-form-identity{
+        display:flex;
+        align-items:center;
+        gap:12px;
+        min-width:0;
+    }
+
+    .purchase-form-icon{
+        display:grid;
+        flex:0 0 42px;
+        width:42px;
+        height:42px;
+        place-items:center;
+        border:1px solid #c7d2fe;
+        border-radius:13px;
+        background:linear-gradient(145deg,#eef2ff,#e0e7ff);
+        color:#4338ca;
+        font-size:16px;
+    }
+
+    .purchase-form-copy{
+        display:flex;
+        flex-direction:column;
+        gap:3px;
+        min-width:0;
+    }
+
+    .purchase-form-copy > span{
+        color:#64748b;
+        font-size:10px;
+        font-weight:800;
+        letter-spacing:.65px;
+        text-transform:uppercase;
+    }
+
+    .purchase-form-copy strong{
+        color:#1e1b4b;
+        font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+        font-size:16px;
+        font-weight:850;
+        letter-spacing:.35px;
+        line-height:1.3;
+    }
+
+    .purchase-item-count{
+        display:flex;
+        flex:0 0 auto;
+        align-items:center;
+        gap:8px;
+        padding:9px 12px;
+        border:1px solid #e2e8f0;
+        border-radius:999px;
+        background:rgba(255,255,255,.85);
+        color:#475569;
+        font-size:12px;
+        font-weight:700;
+        white-space:nowrap;
+    }
+
+    .purchase-item-count > i{
+        color:#4f46e5;
+        font-size:12px;
+    }
+
+    @media (max-width:575px){
+        .purchase-form-preview{
+            align-items:flex-start;
+            flex-direction:column;
+            gap:12px;
+            padding:13px;
+        }
+
+        .purchase-form-copy strong{
+            font-size:14px;
+        }
+
+        .purchase-item-count{
+            margin-left:54px;
+        }
+    }
+
+    .select2-dropdown.product-select-dropdown .select2-results__option{
+        font-size:13px;
+    }

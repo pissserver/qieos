@@ -8,10 +8,10 @@ if($formNumber === false){
 }
 
 // Produk untuk dropdown (semua kategori kecuali Additional)
-$qProd = mysqli_query($conn, "SELECT id, name, unit FROM products WHERE deleted_at IS NULL AND category <> 'Additional' ORDER BY name ASC");
+$qProd = mysqli_query($conn, "SELECT id, name, code, unit FROM products WHERE deleted_at IS NULL AND category <> 'Additional' ORDER BY name ASC");
 $products = [];
 while($p = mysqli_fetch_assoc($qProd)){
-    $products[] = ['id' => (int)$p['id'], 'name' => $p['name'], 'unit' => $p['unit']];
+    $products[] = ['id' => (int)$p['id'], 'name' => $p['name'], 'code' => $p['code'], 'unit' => $p['unit']];
 }
 
 $productUnits = [];
@@ -152,6 +152,19 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
                                 <li><span class="purchase-flow-number">05</span><span>Restock ke gudang</span></li>
                             </ol>
                         </section>
+                        <div class="purchase-form-preview">
+                            <div class="purchase-form-identity">
+                                <span class="purchase-form-icon" aria-hidden="true"><i class="fas fa-file-invoice"></i></span>
+                                <div class="purchase-form-copy">
+                                    <span>Nomor form yang akan dibuat</span>
+                                    <strong><?= htmlspecialchars($formNumber, ENT_QUOTES, 'UTF-8') ?></strong>
+                                </div>
+                            </div>
+                            <div class="purchase-item-count" id="purchaseItemCount" role="status" aria-atomic="true">
+                                <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
+                                <span>0 produk dipilih</span>
+                            </div>
+                        </div>
                         <script>
                             (function(){
                                 const steps = Array.from(document.querySelectorAll('.purchase-flow-steps li'));
@@ -208,7 +221,7 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
                                             required>
                                             <option value=""></option>
                                             <?php foreach($products as $p): ?>
-                                            <option value="<?= $p['id'] ?>" data-name="<?= htmlspecialchars($p['name']) ?>" data-unit="<?= htmlspecialchars($p['unit']) ?>"><?= htmlspecialchars($p['name']) ?></option>
+                                            <option value="<?= $p['id'] ?>" data-name="<?= htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8') ?>" data-unit="<?= htmlspecialchars($p['unit'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8') ?><?= trim((string)$p['code']) !== '' ? ' (' . htmlspecialchars($p['code'], ENT_QUOTES, 'UTF-8') . ')' : '' ?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
@@ -484,10 +497,25 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
         container.appendChild(row);
         initProductSelect(row.querySelector('.product-select'));
         initUnitSelect(row.querySelector('.unit-select'));
+        updatePurchaseItemCount();
     }
 
     // Daftar produk untuk dropdown dinamis (semua kecuali Additional)
-    var PRODUCT_LIST = <?= json_encode(array_values($products), JSON_UNESCAPED_UNICODE) ?>;
+    var PRODUCT_LIST = <?= json_encode(array_values($products), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+
+    function updatePurchaseItemCount(){
+        const selectedCount = document.querySelectorAll('#itemsContainer .product-select option:checked:not([value=""])').length;
+        const countLabel = document.querySelector('#purchaseItemCount span');
+        if(countLabel){
+            countLabel.textContent = selectedCount + ' produk dipilih';
+        }
+    }
+
+    document.getElementById('itemsContainer').addEventListener('change', function(event){
+        if(event.target.matches('.product-select')){
+            updatePurchaseItemCount();
+        }
+    });
 
     // Satuan dasar dan konversi yang hanya berlaku untuk tiap produk.
     var PRODUCT_UNITS = <?= json_encode($productUnits, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
@@ -500,7 +528,8 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
         let html = '<option value=""></option>';
         PRODUCT_LIST.forEach(function(p){
             let sel = (selected !== '' && String(selected) === String(p.id)) ? ' selected' : '';
-            html += '<option value="' + p.id + '" data-name="' + escAttr(p.name) + '" data-unit="' + escAttr(p.unit || '') + '"' + sel + '>' + escAttr(p.name) + '</option>';
+            let label = p.name + (p.code ? ' (' + p.code + ')' : '');
+            html += '<option value="' + p.id + '" data-name="' + escAttr(p.name) + '" data-unit="' + escAttr(p.unit || '') + '"' + sel + '>' + escAttr(label) + '</option>';
         });
         return html;
     }
@@ -540,6 +569,11 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
             opts.dropdownParent = $('#editPurchaseModal');
         }
         $sel.select2(opts);
+        $sel.on('select2:open', function(){
+            if($(this).hasClass('product-select')){
+                $('.select2-container--open .select2-dropdown').addClass('product-select-dropdown');
+            }
+        });
         $sel.on('change', function(){
             let row = $(this).closest('.item-row');
             let unitSel = row.find('select[name="unit_buy[]"]');
@@ -627,6 +661,7 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
     document.addEventListener('DOMContentLoaded', function(){
         document.querySelectorAll('#itemsContainer .product-select').forEach(initProductSelect);
         document.querySelectorAll('#itemsContainer .unit-select').forEach(initUnitSelect);
+        updatePurchaseItemCount();
     });
 
     const panelToggle = document.getElementById('panelToggle');
@@ -1094,6 +1129,7 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
         initProductSelect(last);
         let lastUnit = document.querySelector('#itemsContainer .item-row:last-child select.unit-select');
         initUnitSelect(lastUnit);
+        updatePurchaseItemCount();
     }
 
     function addItemEdit()
@@ -1208,6 +1244,7 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
     function removeItem(button)
     {
         button.closest('.item-row').remove();
+        updatePurchaseItemCount();
     }
 </script>
 
