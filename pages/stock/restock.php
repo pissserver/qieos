@@ -43,25 +43,20 @@ while($conversionUnit = mysqli_fetch_assoc($qConversionUnits)){
     }
 }
 
-$qProductSuppliers = mysqli_query($conn, "
-    SELECT ps.product_id, s.id AS supplier_id, s.name AS supplier_name
-    FROM product_supplier ps
-    JOIN suppliers s ON s.id = ps.supplier_id
-    WHERE s.deleted_at IS NULL
-    ORDER BY s.name ASC
+$qSuppliers = mysqli_query($conn, "
+    SELECT id, name
+    FROM suppliers
+    WHERE deleted_at IS NULL
+    ORDER BY name ASC
 ");
-if(!$qProductSuppliers){
+if(!$qSuppliers){
     die(mysqli_error($conn));
 }
-$productSuppliers = [];
-while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
-    $productId = (int)$supplier['product_id'];
-    if(!isset($productSuppliers[$productId])){
-        $productSuppliers[$productId] = [];
-    }
-    $productSuppliers[$productId][] = [
-        'id' => (int)$supplier['supplier_id'],
-        'name' => $supplier['supplier_name']
+$suppliers = [];
+while($supplier = mysqli_fetch_assoc($qSuppliers)){
+    $suppliers[] = [
+        'id' => (int)$supplier['id'],
+        'name' => $supplier['name']
     ];
 }
 
@@ -580,23 +575,21 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
             let opt = this.options[this.selectedIndex];
             updateUnitOptions(unitSel, this.value, opt ? opt.getAttribute('data-unit') : '');
             if(row.closest('#itemsContainerEdit').length){
-                refreshProductSuppliers(row, '');
+                refreshSupplierOptions(row, '');
             }
         });
     }
 
-    const PRODUCT_SUPPLIERS = <?= json_encode($productSuppliers, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    const SUPPLIERS = <?= json_encode($suppliers, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
-    function refreshProductSuppliers($row, selectedSupplierId){
+    function refreshSupplierOptions($row, selectedSupplierId){
         let $supplier = $row.find('select[name="supplier_id[]"]');
         if(!$supplier.length) return;
 
-        let productId = String($row.find('select[name="product_id[]"]').val() || '');
-        let suppliers = PRODUCT_SUPPLIERS[productId] || [];
         let options = '<option value=""></option>';
         let selectedExists = false;
 
-        suppliers.forEach(function(supplier){
+        SUPPLIERS.forEach(function(supplier){
             let id = String(supplier.id);
             let selected = selectedSupplierId !== '' && id === String(selectedSupplierId);
             if(selected) selectedExists = true;
@@ -653,7 +646,7 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
         document.querySelectorAll('#itemsContainerEdit .item-row').forEach(function(row){
             let $row = $(row);
             let selectedSupplierId = $row.find('select[name="supplier_id[]"]').data('selected') || '';
-            refreshProductSuppliers($row, selectedSupplierId);
+            refreshSupplierOptions($row, selectedSupplierId);
             applySupplierSelect2($row.find('select[name="supplier_id[]"]'));
         });
     }
@@ -1237,7 +1230,7 @@ while($supplier = mysqli_fetch_assoc($qProductSuppliers)){
         let lastUnit = document.querySelector('#itemsContainerEdit .item-row:last-child select.unit-select');
         applyUnitSelect2($(lastUnit));
         let lastRow = $('#itemsContainerEdit .item-row:last-child');
-        refreshProductSuppliers(lastRow, '');
+        refreshSupplierOptions(lastRow, '');
         applySupplierSelect2(lastRow.find('select[name="supplier_id[]"]'));
     }
 
