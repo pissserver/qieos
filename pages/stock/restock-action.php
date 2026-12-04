@@ -261,18 +261,24 @@ if ($_GET['action'] == 'update') {
 
             $supplierCheck = mysqli_query($conn, "
                 SELECT 1
-                FROM product_supplier ps
-                JOIN suppliers s ON s.id = ps.supplier_id
-                WHERE ps.product_id = '$product_id'
-                  AND ps.supplier_id = '$supplier_id'
-                  AND s.deleted_at IS NULL
+                FROM suppliers
+                WHERE id = '$supplier_id'
+                  AND deleted_at IS NULL
                 LIMIT 1
             ");
-            if(!$supplierCheck || mysqli_num_rows($supplierCheck) === 0){
+            if(!$supplierCheck){
                 mysqli_rollback($conn);
                 echo json_encode([
                     'status' => 'error',
-                    'msg' => 'Supplier yang dipilih tidak terdaftar untuk produk tersebut'
+                    'msg' => mysqli_error($conn)
+                ]);
+                exit;
+            }
+            if(mysqli_num_rows($supplierCheck) === 0){
+                mysqli_rollback($conn);
+                echo json_encode([
+                    'status' => 'error',
+                    'msg' => 'Supplier yang dipilih tidak ditemukan atau sudah tidak aktif'
                 ]);
                 exit;
             }
