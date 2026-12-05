@@ -1182,7 +1182,7 @@ if (!defined('BASE_URL')) {
         "Pikiran yang tenang menghasilkan keputusan yang tepat."
     ];
 
-    var dayNames = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabit'];
+    var dayNames = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
     var monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
     function updateClock(){
