@@ -561,7 +561,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             allowClear: true
         };
         if($sel.closest('#editPurchaseModal').length){
-            opts.dropdownParent = $('#editPurchaseModal');
+            opts.dropdownParent = $('#editPurchaseModal .modal-content');
         }
         $sel.select2(opts);
         $sel.on('select2:open', function(){
@@ -607,7 +607,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             width: '100%',
             placeholder: 'Pilih Supplier...',
             allowClear: true,
-            dropdownParent: $('#editPurchaseModal')
+            dropdownParent: $('#editPurchaseModal .modal-content')
         };
         $sel.select2(opts);
     }
@@ -621,7 +621,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             allowClear: true
         };
         if($sel.closest('#editPurchaseModal').length){
-            opts.dropdownParent = $('#editPurchaseModal');
+            opts.dropdownParent = $('#editPurchaseModal .modal-content');
         }
         $sel.select2(opts);
     }
