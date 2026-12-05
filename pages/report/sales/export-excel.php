@@ -1108,9 +1108,9 @@ for ($idx = 0; $idx < $count; $idx++) {
         case 'stock':
             $sheet->setCellValue("A$row", $no);
             $sheet->setCellValue("B$row", $r['name']);
-            $sheet->setCellValue("C$row", $r['awal'] . ($r['unit'] ? ' ' . $r['unit'] : ''));
-            $sheet->setCellValue("D$row", $r['masuk'] . ($r['unit'] ? ' ' . $r['unit'] : ''));
-            $sheet->setCellValue("E$row", $r['keluar'] . ($r['unit'] ? ' ' . $r['unit'] : ''));
+            $sheet->setCellValue("C$row", (int) $r['awal']);
+            $sheet->setCellValue("D$row", (int) $r['masuk']);
+            $sheet->setCellValue("E$row", (int) $r['keluar']);
             
             /* Format dari helper: "(+5) (Bonus 5 pcs)" per baris, banyak
                adjustment dipisah newline sehingga bertumpuk ke bawah. */
@@ -1121,7 +1121,7 @@ for ($idx = 0; $idx < $count; $idx++) {
             $sheet->getStyle("F$row")->getAlignment()->setWrapText(true);
             $sheet->setCellValue("G$row", $adjOutText);
             $sheet->getStyle("G$row")->getAlignment()->setWrapText(true);
-            $sheet->setCellValue("H$row", $r['akhir'] . ($r['unit'] ? ' ' . $r['unit'] : ''));
+            $sheet->setCellValue("H$row", (int) $r['akhir']);
             break;
     }
 
