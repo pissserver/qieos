@@ -51,7 +51,7 @@ if(!$q){
 }
 
 // Produk untuk dropdown (semua kategori kecuali Additional)
-$qProd = mysqli_query($conn, "SELECT id, name, unit FROM products WHERE deleted_at IS NULL AND category <> 'Additional' ORDER BY name ASC");
+$qProd = mysqli_query($conn, "SELECT id, name, code, unit FROM products WHERE deleted_at IS NULL AND category <> 'Additional' ORDER BY name ASC");
 $products = [];
 while($p = mysqli_fetch_assoc($qProd)){
     $products[] = $p;
@@ -98,10 +98,13 @@ function buildProductOptions($products, $currentName, $currentId){
         if(!$sel && $currentName !== '' && strtolower(trim($p['name'])) === strtolower(trim($currentName))){
             $sel = true;
         }
+        $productName = (string)$p['name'];
+        $productCode = trim((string)$p['code']);
+        $label = $productName . ($productCode !== '' ? ' (' . $productCode . ')' : '');
         $html .= '<option value="' . (int)$p['id'] . '"'
-               . ' data-name="' . htmlspecialchars($p['name']) . '"'
-               . ' data-unit="' . htmlspecialchars($p['unit']) . '"'
-               . ($sel ? ' selected' : '') . '>' . htmlspecialchars($p['name']) . '</option>';
+               . ' data-name="' . htmlspecialchars($productName, ENT_QUOTES, 'UTF-8') . '"'
+               . ' data-unit="' . htmlspecialchars((string)$p['unit'], ENT_QUOTES, 'UTF-8') . '"'
+               . ($sel ? ' selected' : '') . '>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</option>';
     }
     return $html;
 }

@@ -1538,12 +1538,11 @@
         }
 
         #editPurchaseModal .modal-content{
-            max-height:calc(100vh - 20px);
+            max-height:none;
             border-radius:18px !important;
             border:1px solid rgba(15,23,42,.07);
             box-shadow:0 20px 44px -18px rgba(15,23,42,.55) !important;
-            overflow-y:auto !important;
-            -webkit-overflow-scrolling:touch;
+            overflow:visible !important;
         }
 
         #editPurchaseModal .modal-dialog.modal-dialog-centered{
@@ -1689,6 +1688,27 @@
 
     .item-row .item-product .select2-container--default .select2-selection--single .select2-selection__clear{
         line-height:36px;
+    }
+
+    #editPurchaseModal .select2-container--open{
+        z-index:1060 !important;
+    }
+
+    #editPurchaseModal .item-row .item-product .select2-container--default .select2-selection--single .select2-selection__rendered{
+        font-size:12px;
+    }
+
+    #editPurchaseModal .select2-dropdown.product-select-dropdown .select2-results__options{
+        max-height:min(45vh, 280px);
+        overflow-y:auto;
+        overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch;
+    }
+
+    #editPurchaseModal .select2-dropdown.product-select-dropdown .select2-results__option{
+        font-size:12px;
+        line-height:1.35;
+        overflow-wrap:anywhere;
     }
 
     .purchase-form-preview{
