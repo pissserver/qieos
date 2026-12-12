@@ -63,6 +63,7 @@
                             </button>
                         </div>
 
+                        <div class="report-menu-subtabs" role="group" aria-label="Sub laporan">
                         <button class="report-menu-item active"
                             data-group="keuangan" data-tab="summary"
                             onclick="switchReportTab('summary', this)">
@@ -205,6 +206,7 @@
                                 <small>Nota yang belum terbayar</small>
                             </div>
                         </button>
+                        </div>
 
                     </div>
 

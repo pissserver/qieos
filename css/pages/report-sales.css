@@ -660,21 +660,45 @@
         margin-bottom: 14px;
     }
 
+    .report-sales-card .col-lg-9{
+        min-width:0;
+        max-width:100%;
+    }
+
     /* ---------- SUBTAB (jenis laporan) ---------- */
 
-    /* menu horizontal yang terscroll -> grid 2 kolom simetris */
+    /* Pilihan sublaporan tetap satu baris dan dapat digeser horizontal. */
     .report-sales-card .report-menu{
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        display:flex;
+        flex-direction:column;
+        gap:12px;
         overflow: visible;
         margin-bottom: 0;
-        flex-direction: column;
+    }
+
+    .report-sales-card .report-menu-subtabs{
+        display:flex;
+        flex-wrap:nowrap;
+        gap:8px;
+        width:100%;
+        min-width:0;
+        overflow-x:auto;
+        overflow-y:hidden;
+        padding:2px 2px 8px;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-x:contain;
+        scrollbar-width:thin;
     }
 
     .report-sales-card .report-menu-toggle{
-        grid-column: 1 / -1;
+        width:100%;
         margin-bottom: 12px;
+    }
+
+    .report-sales-card .report-menu-subtabs > .report-menu-item{
+        flex:0 0 168px;
+        width:168px;
+        min-width:168px;
     }
 
     .report-sales-card .report-menu-toggle-btn{
@@ -740,7 +764,13 @@
     /* ---------- KARTU DATA (minimal) ---------- */
 
     .report-sales-card .table-responsive{
-        overflow: visible !important;
+        width:100%;
+        max-width:100%;
+        min-width:0;
+        overflow-x:auto !important;
+        overflow-y:hidden !important;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-x:contain;
     }
 
     .report-sales-card #reportTableSummary,

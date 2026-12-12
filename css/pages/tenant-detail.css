@@ -750,7 +750,7 @@
             }
 
             .tenant-toggle{
-                font-size:16px;
+                font-size:14px;
                 max-width:100%;
                 min-width:0;
             }
@@ -764,20 +764,35 @@
                 font-size:11px;
             }
 
-            /* Mobile: dropdown diposition lewat JS (fixed) agar:
-   1. lebarnya persis sama dengan panel header
-   2. selalu di atas tombol Edit/Hapus */
+            .panel-header{
+                position:relative;
+            }
+
+            .panel-header.tenant-menu-open .panel-left{
+                z-index:2;
+            }
+
+            .panel-header.tenant-menu-open .panel-right{
+                z-index:0;
+            }
+
+            .tenant-dropdown{
+                position:static;
+            }
+
+            /* Anchor ke header tenant agar dropdown tetap sejajar saat halaman di-scroll. */
             .tenant-menu{
-                position:fixed;
+                position:absolute;
                 top:var(--tm-top, calc(100% + 10px));
-                left:var(--tm-left, 14px);
+                left:var(--tm-left, 24px);
                 right:auto;
-                width:var(--tm-width, calc(100% - 28px));
-                max-width:none;
+                width:var(--tm-width, calc(100vw - 48px));
+                max-width:320px;
+                box-sizing:border-box;
                 min-width:0;
                 margin:0;
-                padding:12px;
-                border-radius:20px;
+                padding:10px;
+                border-radius:18px;
                 transform-origin:top left;
                 z-index:99999;
             }
@@ -792,43 +807,43 @@
             }
 
             .tenant-header{
-                padding:16px 18px;
-                border-radius:16px;
-                margin-bottom:12px;
+                padding:12px 14px;
+                border-radius:14px;
+                margin-bottom:8px;
             }
 
             .tenant-header small{
-                font-size:11px;
+                font-size:10px;
             }
 
             .tenant-header h6{
-                font-size:18px;
-                margin-top:4px;
+                font-size:16px;
+                margin-top:3px;
             }
 
             .tenant-item{
-                padding:16px 18px;
-                margin-bottom:10px;
-                border-radius:16px;
-                font-size:16px;
+                padding:12px 14px;
+                margin-bottom:8px;
+                border-radius:14px;
+                font-size:14px;
             }
 
             .tenant-item span{
-                gap:13px;
+                gap:10px;
             }
 
             .tenant-item span i{
-                width:44px;
-                height:44px;
-                font-size:17px;
-                border-radius:13px;
+                width:40px;
+                height:40px;
+                font-size:15px;
+                border-radius:12px;
                 flex-shrink:0;
             }
 
             .tenant-item .fa-check{
-                width:36px;
-                height:36px;
-                font-size:15px;
+                width:32px;
+                height:32px;
+                font-size:13px;
             }
 
             /* Tab switch: icon di atas, teks di bawahnya */

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 include '../../sessions/session.php';
 $roleLabel  = ($user['role'] === 'staff kasir') ? 'Staff Kasir' : ucfirst($user['role']);
 
