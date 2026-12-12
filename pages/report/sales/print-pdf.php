@@ -42,6 +42,7 @@ $category   = isset($_GET['category']) ? $_GET['category'] : '';
 $cashier_id = isset($_GET['cashier_id']) ? (int) $_GET['cashier_id'] : 0;
 $limit      = isset($_GET['limit']) ? (int) $_GET['limit'] : 10;
 $location   = isset($_GET['location']) ? $_GET['location'] : 'gudang';
+$purchaseDetail = isset($_GET['detail']) && (int) $_GET['detail'] === 1;
 
 $escFirst = mysqli_real_escape_string($conn, $first_date);
 $escLast  = mysqli_real_escape_string($conn, $last_date);
@@ -154,16 +155,28 @@ switch ($tab) {
             $qPurchase = mysqli_query($conn, "SELECT p.id, p.date, p.form, p.receipt FROM purchases p WHERE p.id = $purchase_id AND p.deleted_at IS NULL LIMIT 1");
             $purchase = $qPurchase ? mysqli_fetch_assoc($qPurchase) : null;
             if ($purchase) {
-                $q = mysqli_query($conn, "SELECT pi.id, pi.product_id, pi.qty_buy, pi.price_unit, pi.price_buy, pi.invoice_no, pi.unit_buy, s.name AS supplier_name, p.code AS product_code, p.name AS product_name, p.unit AS product_unit FROM purchase_items pi JOIN products p ON pi.product_id = p.id LEFT JOIN suppliers s ON s.id = pi.supplier_id WHERE pi.purchase_id = $purchase_id AND pi.deleted_at IS NULL AND pi.qty_buy IS NOT NULL ORDER BY pi.id ASC");
-                if ($q) {
-                    while ($r = mysqli_fetch_assoc($q)) {
+                if ($purchaseDetail) {
+                    $q = mysqli_query($conn, "SELECT pi.id, pi.product_id, pi.qty_buy, pi.price_unit, pi.price_buy, pi.invoice_no, pi.unit_buy, s.name AS supplier_name, p.code AS product_code, p.name AS product_name, p.unit AS product_unit FROM purchase_items pi JOIN products p ON pi.product_id = p.id LEFT JOIN suppliers s ON s.id = pi.supplier_id WHERE pi.purchase_id = $purchase_id AND pi.deleted_at IS NULL AND pi.qty_buy IS NOT NULL ORDER BY pi.id ASC");
+                    if ($q) {
+                        while ($r = mysqli_fetch_assoc($q)) {
+                            $r['purchase_date'] = $purchase['date'];
+                            $r['purchase_form'] = $purchase['form'];
+                            $r['purchase_id'] = $purchase['id'];
+                            $r['receipt'] = isset($purchase['receipt']) ? $purchase['receipt'] : '';
+                            $r['unit_buy'] = isset($r['unit_buy']) ? $r['unit_buy'] : '';
+                            $rows[] = $r;
+                            $total += (float) $r['price_buy'];
+                        }
+                    }
+                } else {
+                    $q = mysqli_query($conn, "SELECT COUNT(*) AS item_count, COALESCE(MAX(pi.invoice_no), '') AS invoice_no, COALESCE(MAX(s.name), '') AS supplier_name, COALESCE(SUM(pi.qty_stock), 0) AS total_stock, COALESCE(SUM(pi.price_buy), 0) AS total_payment FROM purchase_items pi LEFT JOIN suppliers s ON s.id = pi.supplier_id WHERE pi.purchase_id = $purchase_id AND pi.deleted_at IS NULL AND pi.qty_buy IS NOT NULL");
+                    if ($q && ($r = mysqli_fetch_assoc($q)) && (int) $r['item_count'] > 0) {
                         $r['purchase_date'] = $purchase['date'];
                         $r['purchase_form'] = $purchase['form'];
                         $r['purchase_id'] = $purchase['id'];
                         $r['receipt'] = isset($purchase['receipt']) ? $purchase['receipt'] : '';
-                        $r['unit_buy'] = isset($r['unit_buy']) ? $r['unit_buy'] : '';
                         $rows[] = $r;
-                        $total += (float) $r['price_buy'];
+                        $total = (float) $r['total_payment'];
                     }
                 }
             }
@@ -495,6 +508,10 @@ ob_start();
                     'unpaid'   => ['No', 'Kode Pesanan', 'Tanggal', 'Kasir', 'Total', 'Status'],
                     'stock'    => ['No', 'Produk', 'Awal', 'Masuk', 'Keluar', 'Adj +', 'Adj −', 'Akhir']
                 ];
+                if ($tab === 'purchase' && !$purchaseDetail) {
+                    $colWidths['purchase'] = ['w15', 'w15', 'w15', 'w15', 'w18', 'w10', 'w12'];
+                    $colMap['purchase'] = ['Tgl Beli', 'No Penerimaan', 'No Referensi', 'No Invoice', 'Nama Supplier', 'Total Barang Masuk', 'Total Pembayaran'];
+                }
                 $headers = isset($colMap[$tab]) ? $colMap[$tab] : $colMap['all'];
                 $widths = isset($colWidths[$tab]) ? $colWidths[$tab] : $colWidths['all'];
                 foreach ($headers as $idx => $h):
@@ -556,8 +573,19 @@ ob_start();
                         break;
 
                     case 'purchase':
-                        $receiptPdf = isset($r['receipt']) && $r['receipt'] !== '' ? $r['receipt'] : '';
-                        $unitPdf = !empty($r['unit_buy']) ? $r['unit_buy'] : $r['product_unit'];
+                        if (!$purchaseDetail):
+                ?>
+                        <td class="c w15"><?= sPdfDateId($r['purchase_date']) ?></td>
+                        <td class="c w15"><?= sPdfEscape($r['receipt'] ?: '-') ?></td>
+                        <td class="c w15"><?= sPdfEscape($r['purchase_form']) ?></td>
+                        <td class="c w15"><?= sPdfEscape($r['invoice_no'] ?: '-') ?></td>
+                        <td class="l w18"><?= sPdfEscape($r['supplier_name'] ?: '-') ?></td>
+                        <td class="c w10"><?= number_format((float) $r['total_stock'], 0, ',', '.') ?></td>
+                        <td class="r w12"><?= sPdfRp($r['total_payment']) ?></td>
+                <?php
+                        else:
+                            $receiptPdf = isset($r['receipt']) && $r['receipt'] !== '' ? $r['receipt'] : '';
+                            $unitPdf = !empty($r['unit_buy']) ? $r['unit_buy'] : $r['product_unit'];
                 ?>
                         <td class="c w5"><?= $i + 1 ?></td>
                         <td class="c w9"><?= sPdfDateId($r['purchase_date']) ?></td>
@@ -572,6 +600,7 @@ ob_start();
                         <td class="r w9"><?= sPdfRp($r['price_buy']) ?></td>
                         <td class="r w7"><?= sPdfRp($r['price_unit']) ?></td>
                 <?php
+                        endif;
                         break;
 
                     case 'profit':
@@ -769,9 +798,14 @@ ob_start();
                     <td></td>
                     <?php elseif ($tab === 'purchase'):
                     ?>
+                    <?php if (!$purchaseDetail): ?>
+                    <td colspan="6" class="r"><?= sPdfEscape($totalLabel) ?></td>
+                    <td class="r total-amount"><?= sPdfRp($total) ?></td>
+                    <?php else: ?>
                     <td colspan="10" class="r"><?= sPdfEscape($totalLabel) ?></td>
                     <td class="r total-amount"><?= sPdfRp($total) ?></td>
                     <td></td>
+                    <?php endif; ?>
                     <?php else: ?>
                     <td colspan="<?= $totalCols - 1 ?>" class="r"><?= sPdfEscape($totalLabel) ?></td>
                     <td class="r total-amount"><?= sPdfRp($total) ?></td>

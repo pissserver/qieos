@@ -350,12 +350,12 @@ $sheet->getStyle("A$row:E$row")
 
 
 
-// format rupiah
+// Format amount as a plain number.
 
 $sheet->getStyle("D8:D$row")
 ->getNumberFormat()
 ->setFormatCode(
-    '"Rp " #,##0'
+    '#,##0'
 );
 
 

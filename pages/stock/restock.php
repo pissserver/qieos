@@ -574,16 +574,12 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             let unitSel = row.find('select[name="unit_buy[]"]');
             let opt = this.options[this.selectedIndex];
             updateUnitOptions(unitSel, this.value, opt ? opt.getAttribute('data-unit') : '');
-            if(row.closest('#itemsContainerEdit').length){
-                refreshSupplierOptions(row, '');
-            }
         });
     }
 
     const SUPPLIERS = <?= json_encode($suppliers, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
-    function refreshSupplierOptions($row, selectedSupplierId){
-        let $supplier = $row.find('select[name="supplier_id[]"]');
+    function refreshSupplierOptions($supplier, selectedSupplierId){
         if(!$supplier.length) return;
 
         let options = '<option value=""></option>';
@@ -643,12 +639,10 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         document.querySelectorAll('#itemsContainerEdit .unit-select').forEach(function(sel){
             applyUnitSelect2($(sel));
         });
-        document.querySelectorAll('#itemsContainerEdit .item-row').forEach(function(row){
-            let $row = $(row);
-            let selectedSupplierId = $row.find('select[name="supplier_id[]"]').data('selected') || '';
-            refreshSupplierOptions($row, selectedSupplierId);
-            applySupplierSelect2($row.find('select[name="supplier_id[]"]'));
-        });
+        let $supplier = $('#editPurchaseForm select[name="supplier_id"]');
+        let selectedSupplierId = $supplier.data('selected') || '';
+        refreshSupplierOptions($supplier, selectedSupplierId);
+        applySupplierSelect2($supplier);
     }
 
     document.addEventListener('DOMContentLoaded', function(){
@@ -1193,20 +1187,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                     </div>
                 </div>
 
-                </div>
-
-                <div class="row g-3 align-items-end mt-1">
-                <div class="col-md-5">
-                    <label class="form-label">Supplier <span class="text-danger">*</span></label>
-                    <select name="supplier_id[]" class="form-control supplier-select" required>
-                        <option value=""></option>
-                    </select>
-                </div>
-                <div class="col-md-5">
-                    <label class="form-label">No Invoice <span class="text-danger">*</span></label>
-                    <input type="text" name="invoice_no[]" class="form-control" placeholder="Masukkan no invoice" maxlength="100" required>
-                </div>
-                <div class="col-md-2 item-remove">
+                <div class="col-md-1 item-remove">
                     <div class="input-group-modern">
                         <button type="button"
                                 class="input-icon input-icon-danger"
@@ -1216,6 +1197,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                         </button>
                     </div>
                 </div>
+
                 </div>
 
             </div>
@@ -1229,9 +1211,6 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         applyItemSelect2($(last));
         let lastUnit = document.querySelector('#itemsContainerEdit .item-row:last-child select.unit-select');
         applyUnitSelect2($(lastUnit));
-        let lastRow = $('#itemsContainerEdit .item-row:last-child');
-        refreshSupplierOptions(lastRow, '');
-        applySupplierSelect2(lastRow.find('select[name="supplier_id[]"]'));
     }
 
     function removeItem(button)
@@ -1262,7 +1241,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             document.getElementById('editPurchaseContent').innerHTML = html;
             initEditSelects();
             if($('#editPurchaseForm').attr('data-is-locked') === '1'){
-                $('#itemsContainerEdit :input').prop('disabled', true);
+                $('#itemsContainerEdit :input, #editPurchaseForm select[name="supplier_id"], #editPurchaseForm input[name="invoice_no"]').prop('disabled', true);
                 $('#editPurchaseForm .mp-add-footer').remove();
             }
         });
@@ -1271,14 +1250,24 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
 
     function validateEditPurchaseForm(){
         let valid = true;
+        const supplier = $('#editPurchaseContent select[name="supplier_id"]');
+        const invoiceNo = $('#editPurchaseContent input[name="invoice_no"]');
+
+        if(!supplier.val()){
+            QToast('Error', 'Supplier wajib dipilih', 'error');
+            return false;
+        }
+        if(!invoiceNo.val() || !String(invoiceNo.val()).trim()){
+            QToast('Error', 'No invoice wajib diisi', 'error');
+            return false;
+        }
+
         $('#editPurchaseContent .item-row').each(function(){
             let r = $(this);
             let sel = r.find('select[name="product_id[]"]');
             let qty = r.find('input[name="qty_buy[]"]');
             let unit = r.find('select[name="unit_buy[]"]');
             let priceBuy = r.find('input[name="price_buy[]"]');
-            let supplier = r.find('select[name="supplier_id[]"]');
-            let invoiceNo = r.find('input[name="invoice_no[]"]');
 
             if(!sel.val()){
                 QToast('Error', 'Nama produk wajib dipilih', 'error');
@@ -1297,16 +1286,6 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             }
             if(!priceBuy.val() || !String(priceBuy.val()).trim()){
                 QToast('Error', 'Total harga produk wajib diisi', 'error');
-                valid = false;
-                return false;
-            }
-            if(!supplier.val()){
-                QToast('Error', 'Supplier wajib dipilih', 'error');
-                valid = false;
-                return false;
-            }
-            if(!invoiceNo.val() || !String(invoiceNo.val()).trim()){
-                QToast('Error', 'No invoice wajib diisi', 'error');
                 valid = false;
                 return false;
             }
@@ -1351,7 +1330,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         const receiptNumber = formNumber.replace(/^FORM-/, 'RECEIPT-');
         const confirmation = await QConfirm(
             'Konfirmasi Pembuatan Receipt',
-            `Form ${formNumber} akan dibuat menjadi receipt penerimaan ${receiptNumber}. Periksa detail sebelum melanjutkan.`,
+            `Perubahan terbaru pada form ${formNumber} akan disimpan terlebih dahulu, lalu dibuat menjadi receipt penerimaan ${receiptNumber}. Periksa detail sebelum melanjutkan.`,
             {
                 confirmText: 'Ya, buat receipt',
                 cancelText: 'Periksa kembali',
@@ -1382,6 +1361,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         try {
             const saveResult = await saveEditPurchaseForm(formData);
             if(saveResult.status !== 'success') throw new Error(saveResult.msg || 'Gagal menyimpan pembelian');
+            updatePurchaseTableRow(saveResult);
 
             steps.filter('[data-receipt-step="save"]').removeClass('is-active').addClass('is-done');
             steps.filter('[data-receipt-step="create"]').addClass('is-active');
@@ -1414,11 +1394,12 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                 .attr('data-has-receipt', '1')
                 .attr('data-is-locked', '1');
             $('#editPurchaseForm .purchase-receipt-toolbar').after(`
-                <div class="alert alert-success py-2 mb-3">
+                <div class="alert alert-success py-2 purchase-locked-notice">
                     <i class="fas fa-lock me-1"></i>
                     Receipt sudah dibuat. Detail pembelian dikunci dan tidak dapat diubah.
                 </div>
             `);
+            $('#editPurchaseForm .purchase-edit-notice').remove();
             $('#itemsContainerEdit :input').prop('disabled', true);
             $('#itemsContainerEdit .item-remove').remove();
             $('#editPurchaseForm .mp-add-footer').remove();

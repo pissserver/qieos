@@ -29,17 +29,32 @@ if(!$purchase){
     exit('Form pembelian tidak ditemukan.');
 }
 
+$sourceQuery = mysqli_query($conn, "
+    SELECT
+        COALESCE(s.name, '') AS supplier,
+        COALESCE(pi.invoice_no, '') AS invoice_no
+    FROM purchase_items pi
+    LEFT JOIN suppliers s ON s.id = pi.supplier_id
+    WHERE pi.purchase_id = '$id'
+      AND pi.deleted_at IS NULL
+    ORDER BY pi.id ASC
+    LIMIT 1
+");
+if(!$sourceQuery){
+    error_log('[QIEOS Purchase PDF] Gagal membaca supplier dan invoice: ' . mysqli_error($conn));
+    http_response_code(500);
+    exit('Informasi supplier dan invoice tidak dapat dimuat.');
+}
+$source = mysqli_fetch_assoc($sourceQuery) ?: ['supplier' => '', 'invoice_no' => ''];
+
 $itemsQuery = mysqli_query($conn, "
     SELECT
         COALESCE(p.name, '') AS name,
-        s.name AS supplier,
-        pi.invoice_no,
         pi.qty_buy AS qty,
         pi.unit_buy AS unit,
         pi.price_buy AS price
     FROM purchase_items pi
     LEFT JOIN products p ON p.id = pi.product_id
-    LEFT JOIN suppliers s ON s.id = pi.supplier_id
     WHERE pi.purchase_id = '$id'
       AND pi.deleted_at IS NULL
     ORDER BY pi.id ASC
@@ -99,7 +114,7 @@ ob_start();
         .meta-table{margin-bottom:14px}
         .meta-table td{width:25%;padding:7px 9px;border:1px solid #dbe3f0;background:#f8fafc;vertical-align:top}
         .meta-label{color:#64748b;font-size:7px;font-weight:bold;text-transform:uppercase;letter-spacing:.6px}
-        .meta-value{margin-top:4px;color:#172033;font-size:9px;font-weight:bold}
+        .meta-value{margin-top:4px;color:#172033;font-size:9px;font-weight:bold;word-wrap:break-word}
         .data-table{table-layout:fixed}
         .data-table th{padding:7px 5px;border:1px solid #312e81;background:#312e81;color:#fff;text-align:center;font-size:7px;text-transform:uppercase}
         .data-table td{padding:6px 5px;border:1px solid #cbd5e1;vertical-align:middle}
@@ -140,13 +155,16 @@ ob_start();
             <td><div class="meta-label">Tanggal Form</div><div class="meta-value"><?= purchasePdfEscape(purchasePdfDate($purchase['date'])) ?></div></td>
             <td><div class="meta-label">Dicetak pada</div><div class="meta-value"><?= purchasePdfEscape($printedAtLabel) ?></div></td>
         </tr>
+        <tr>
+            <td colspan="2"><div class="meta-label">Supplier</div><div class="meta-value"><?= purchasePdfEscape($source['supplier'] ?: '-') ?></div></td>
+            <td colspan="2"><div class="meta-label">No. Invoice</div><div class="meta-value"><?= purchasePdfEscape($source['invoice_no'] ?: '-') ?></div></td>
+        </tr>
     </table>
 
     <table class="data-table">
         <thead>
             <tr>
-                <th>No</th><th>Nama Barang / Produk</th><th>Supplier</th><th>No Invoice</th>
-                <th>Qty</th>
+                <th>No</th><th>Nama Barang / Produk</th><th>Qty</th>
                 <?php if(!$hasReceipt): ?><th>Qty Revisi</th><?php endif; ?>
                 <th>Satuan</th><th>Total Harga</th>
                 <?php if(!$hasReceipt): ?><th>Total Harga Revisi</th><th class="check">Check</th><?php endif; ?>
@@ -157,8 +175,6 @@ ob_start();
             <tr>
                 <td class="center"><?= $rowNumber ?></td>
                 <td><?= purchasePdfEscape($item['name']) ?></td>
-                <td><?= purchasePdfEscape($item['supplier'] ?: '-') ?></td>
-                <td><?= purchasePdfEscape($item['invoice_no'] ?: '-') ?></td>
                 <td class="center"><?= purchasePdfEscape($item['qty']) ?></td>
                 <?php if(!$hasReceipt): ?><td class="manual"></td><?php endif; ?>
                 <td class="center"><?= purchasePdfEscape($item['unit']) ?></td>
@@ -167,10 +183,10 @@ ob_start();
             </tr>
             <?php endwhile; ?>
             <?php if($rowNumber === 0): ?>
-            <tr class="empty-row"><td colspan="<?= $hasReceipt ? 7 : 10 ?>">Tidak ada item pada dokumen ini.</td></tr>
+            <tr class="empty-row"><td colspan="<?= $hasReceipt ? 5 : 8 ?>">Tidak ada item pada dokumen ini.</td></tr>
             <?php endif; ?>
             <tr class="total-row">
-                <td colspan="<?= $hasReceipt ? 6 : 7 ?>" class="right">Total Harga Keseluruhan</td>
+                <td colspan="<?= $hasReceipt ? 4 : 5 ?>" class="right">Total Harga Keseluruhan</td>
                 <td class="right nowrap">Rp <?= number_format($total, 0, ',', '.') ?></td>
                 <?php if(!$hasReceipt): ?><td></td><td></td><?php endif; ?>
             </tr>

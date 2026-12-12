@@ -49,6 +49,12 @@ $q = mysqli_query($conn,"
 if(!$q){
     die(mysqli_error($conn));
 }
+$items = [];
+while($item = mysqli_fetch_assoc($q)){
+    $items[] = $item;
+}
+$defaultSupplierId = count($items) > 0 ? (int)$items[0]['supplier_id'] : 0;
+$defaultInvoiceNo = count($items) > 0 ? (string)$items[0]['invoice_no'] : '';
 
 // Produk untuk dropdown (semua kategori kecuali Additional)
 $qProd = mysqli_query($conn, "SELECT id, name, code, unit FROM products WHERE deleted_at IS NULL AND category <> 'Additional' ORDER BY name ASC");
@@ -162,7 +168,7 @@ function buildUnitOptions($productUnits, $productId, $current){
         </div>
     </div>
     <?php if($isPurchaseLocked): ?>
-    <div class="alert alert-success py-2 mb-3">
+    <div class="alert alert-success py-2 purchase-locked-notice">
         <i class="fas fa-lock me-1"></i>
         <?= !empty($purchase['receipt'])
             ? 'Receipt sudah dibuat. Detail pembelian dikunci dan tidak dapat diubah.'
@@ -186,9 +192,48 @@ function buildUnitOptions($productUnits, $productId, $current){
         </div>
     </div>
 
+    <?php if(!$isPurchaseLocked): ?>
+    <div class="purchase-edit-notice" role="note">
+        <span class="purchase-edit-notice-icon" aria-hidden="true">
+            <i class="fas fa-circle-info"></i>
+        </span>
+        <div class="purchase-edit-notice-copy">
+            <strong>Lengkapi supplier dan invoice sebelum menyimpan</strong>
+            <p>Pilih supplier dan masukkan nomor invoice. Keduanya wajib diisi dan akan digunakan untuk semua produk.</p>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <div class="row gx-3 align-items-end border rounded-3 p-3 pt-2 mb-3 mx-0 purchase-supplier-fields">
+        <div class="col-md-6">
+            <label class="form-label" for="editPurchaseSupplier">Supplier <span class="text-danger">*</span></label>
+            <select
+                   id="editPurchaseSupplier"
+                   name="supplier_id"
+                   class="form-control supplier-select"
+                   data-selected="<?= $defaultSupplierId ?>"
+                   required>
+                <option value=""></option>
+            </select>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label" for="editPurchaseInvoice">No Invoice <span class="text-danger">*</span></label>
+            <input type="text"
+                   id="editPurchaseInvoice"
+                   name="invoice_no"
+                   class="form-control"
+                   placeholder="Masukkan no invoice"
+                   maxlength="100"
+                   value="<?= htmlspecialchars($defaultInvoiceNo, ENT_QUOTES, 'UTF-8') ?>"
+                   required>
+        </div>
+
+    </div>
+
     <div id="itemsContainerEdit">
 
-        <?php while($d = mysqli_fetch_assoc($q)){ ?>
+        <?php foreach($items as $d){ ?>
 
         <div class="item-row mb-3 border rounded-3 p-3">
 
@@ -255,33 +300,8 @@ function buildUnitOptions($productUnits, $productId, $current){
                 </div>
             </div>
 
-            </div>
-
-            <div class="row g-3 align-items-end mt-1">
-                <div class="col-md-5">
-                    <label class="form-label">Supplier <span class="text-danger">*</span></label>
-                    <select
-                           name="supplier_id[]"
-                           class="form-control supplier-select"
-                           data-selected="<?= (int)$d['supplier_id'] ?>"
-                           required>
-                        <option value=""></option>
-                    </select>
-                </div>
-
-                <div class="col-md-5">
-                    <label class="form-label">No Invoice <span class="text-danger">*</span></label>
-                    <input type="text"
-                           name="invoice_no[]"
-                           class="form-control"
-                           placeholder="Masukkan no invoice"
-                           maxlength="100"
-                           value="<?= htmlspecialchars((string)$d['invoice_no'], ENT_QUOTES, 'UTF-8') ?>"
-                           required>
-                </div>
-
             <?php if(!$isPurchaseLocked): ?>
-            <div class="col-md-2 item-remove">
+            <div class="col-md-1 item-remove">
                 <div class="input-group-modern">
                     <button type="button"
                             class="input-icon input-icon-danger"
@@ -292,6 +312,7 @@ function buildUnitOptions($productUnits, $productId, $current){
                 </div>
             </div>
             <?php endif; ?>
+
             </div>
 
         </div>

@@ -166,7 +166,7 @@
         exit;
     }
 
-if ($_GET['action'] == 'update') {
+    if ($_GET['action'] == 'update') {
 
         $id = (int)$_POST['id'];
 
@@ -230,8 +230,8 @@ if ($_GET['action'] == 'update') {
         $qtys_buy     = isset($_POST['qty_buy']) ? $_POST['qty_buy'] : [];
         $units_buy    = isset($_POST['unit_buy']) ? $_POST['unit_buy'] : [];
         $prices_buy   = isset($_POST['price_buy']) ? $_POST['price_buy'] : [];
-        $supplier_ids = isset($_POST['supplier_id']) ? $_POST['supplier_id'] : [];
-        $invoice_nos  = isset($_POST['invoice_no']) ? $_POST['invoice_no'] : [];
+        $supplier_id = isset($_POST['supplier_id']) ? (int)$_POST['supplier_id'] : 0;
+        $invoice_no = isset($_POST['invoice_no']) ? trim($_POST['invoice_no']) : '';
 
         // id item yang valid & milik form ini
         $valid_ids = [];
@@ -239,6 +239,37 @@ if ($_GET['action'] == 'update') {
             $valid_ids[(int)$r['id']] = true;
         }
 
+        if($supplier_id <= 0 || $invoice_no === '' || strlen($invoice_no) > 100){
+            echo json_encode([
+                'status' => 'error',
+                'msg' => 'Supplier wajib dipilih dan no invoice wajib diisi maksimal 100 karakter'
+            ]);
+            exit;
+        }
+
+        $supplierCheck = mysqli_query($conn, "
+            SELECT 1
+            FROM suppliers
+            WHERE id = '$supplier_id'
+              AND deleted_at IS NULL
+            LIMIT 1
+        ");
+        if(!$supplierCheck){
+            echo json_encode([
+                'status' => 'error',
+                'msg' => mysqli_error($conn)
+            ]);
+            exit;
+        }
+        if(mysqli_num_rows($supplierCheck) === 0){
+            echo json_encode([
+                'status' => 'error',
+                'msg' => 'Supplier yang dipilih tidak ditemukan atau sudah tidak aktif'
+            ]);
+            exit;
+        }
+
+        $invoice_no = mysqli_real_escape_string($conn, $invoice_no);
         mysqli_begin_transaction($conn);
 
         $kept_ids = [];
@@ -248,47 +279,11 @@ if ($_GET['action'] == 'update') {
             $product_id = (int)$product_id;
             if ($product_id <= 0) continue;
 
-            $supplier_id = isset($supplier_ids[$key]) ? (int)$supplier_ids[$key] : 0;
-            $invoice_no = trim(isset($invoice_nos[$key]) ? $invoice_nos[$key] : '');
-            if($supplier_id <= 0 || $invoice_no === '' || strlen($invoice_no) > 100){
-                mysqli_rollback($conn);
-                echo json_encode([
-                    'status' => 'error',
-                    'msg' => 'Supplier wajib dipilih dan no invoice wajib diisi maksimal 100 karakter'
-                ]);
-                exit;
-            }
-
-            $supplierCheck = mysqli_query($conn, "
-                SELECT 1
-                FROM suppliers
-                WHERE id = '$supplier_id'
-                  AND deleted_at IS NULL
-                LIMIT 1
-            ");
-            if(!$supplierCheck){
-                mysqli_rollback($conn);
-                echo json_encode([
-                    'status' => 'error',
-                    'msg' => mysqli_error($conn)
-                ]);
-                exit;
-            }
-            if(mysqli_num_rows($supplierCheck) === 0){
-                mysqli_rollback($conn);
-                echo json_encode([
-                    'status' => 'error',
-                    'msg' => 'Supplier yang dipilih tidak ditemukan atau sudah tidak aktif'
-                ]);
-                exit;
-            }
-
             $item_id = isset($item_ids[$key]) ? (int)$item_ids[$key] : 0;
             if ($item_id > 0 && !isset($valid_ids[$item_id])) $item_id = 0;
 
             $qty_buy   = isset($qtys_buy[$key]) ? mysqli_real_escape_string($conn, $qtys_buy[$key]) : 0;
             $unit_buy  = isset($units_buy[$key]) ? mysqli_real_escape_string($conn, $units_buy[$key]) : '';
-            $invoice_no = mysqli_real_escape_string($conn, $invoice_no);
             $price_buy = isset($prices_buy[$key]) && $prices_buy[$key] !== ''
                 ? (float)$prices_buy[$key]
                 : 0;
