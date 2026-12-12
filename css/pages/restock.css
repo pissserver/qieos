@@ -1640,6 +1640,30 @@
             padding:12px 12px 0 !important;
         }
 
+        #editPurchaseModal .purchase-receipt-toolbar{
+            align-items:stretch;
+            gap:10px;
+        }
+
+        #editPurchaseModal .purchase-form-badges{
+            align-items:stretch;
+            flex-direction:column;
+            width:100%;
+            gap:8px;
+        }
+
+        #editPurchaseModal .purchase-form-badge,
+        #editPurchaseModal .purchase-receipt-badge{
+            width:100%;
+            min-width:0;
+            box-sizing:border-box;
+        }
+
+        #editPurchaseModal .purchase-receipt-actions,
+        #editPurchaseModal .purchase-receipt-actions > button{
+            width:100%;
+        }
+
         #editPurchaseModal .mp-add-footer{
             display:flex;
             justify-content:flex-end;
