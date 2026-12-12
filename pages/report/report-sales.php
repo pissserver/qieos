@@ -63,6 +63,7 @@
                             </button>
                         </div>
 
+                        <div class="report-menu-subtabs" role="group" aria-label="Sub laporan">
                         <button class="report-menu-item active"
                             data-group="keuangan" data-tab="summary"
                             onclick="switchReportTab('summary', this)">
@@ -103,7 +104,7 @@
 
                             <div>
                                 <h6>Pembelian</h6>
-                                <small>Detail pembelian per form</small>
+                                <small>Rekap atau detail pembelian per form</small>
                             </div>
                         </button>
 
@@ -205,6 +206,7 @@
                                 <small>Nota yang belum terbayar</small>
                             </div>
                         </button>
+                        </div>
 
                     </div>
 
@@ -243,7 +245,7 @@
         summary:  { body: "#reportSummaryBody",  card: "#reportSummarySummaryCard",  label: "#totalSummaryAmountLabel",  url: "sales/report-summary.php",  colspan: 4, icon: "fa-wallet",          empty: "Silakan pilih tanggal awal dan tanggal akhir untuk menampilkan ringkasan keuangan." },
         omzet:    { body: "#reportOmzetBody",    card: "#reportOmzetSummaryCard",    label: "#totalOmzetAmountLabel",    url: "sales/report-omzet.php",    colspan: 4, icon: "fa-coins",           empty: "Silakan pilih tanggal awal dan tanggal akhir untuk menampilkan omzet harian." },
         expense:  { body: "#reportExpenseBody",  card: "#reportExpenseSummaryCard",  label: "#totalExpenseAmountLabel",  url: "sales/report-expense.php",  colspan: 5, icon: "fa-cart-shopping",   empty: "Silakan pilih tanggal awal dan tanggal akhir untuk menampilkan pengeluaran belanja." },
-        purchase: { body: "#reportPurchaseBody", card: "#reportPurchaseSummaryCard", label: "#totalPurchaseAmountLabel", url: "sales/report-purchase.php", colspan: 12, icon: "fa-file-invoice",   empty: "Pilih form belanja untuk menampilkan detail pembelian." },
+        purchase: { body: "#reportPurchaseBody", card: "#reportPurchaseSummaryCard", label: "#totalPurchaseAmountLabel", url: "sales/report-purchase.php", colspan: 7, icon: "fa-file-invoice",   empty: "Pilih form belanja untuk menampilkan rekap pembelian." },
         profit:   { body: "#reportProfitBody",   card: "#reportProfitSummaryCard",   label: "#totalProfitAmountLabel",   url: "sales/report-profit.php",   colspan: 6, icon: "fa-chart-pie",       empty: "Silakan pilih tanggal awal dan tanggal akhir untuk menampilkan laba dan rugi." },
         margin:   { body: "#reportMarginBody",   card: "#reportMarginSummaryCard",   label: "#totalMarginAmountLabel",   url: "sales/report-margin.php",   colspan: 7, icon: "fa-percent",         empty: "Silakan pilih tanggal awal dan tanggal akhir untuk menampilkan margin produk." },
         all:      { body: "#reportAllBody",      card: "#reportAllSummaryCard",      label: "#totalAllAmountLabel",      url: "sales/report-all.php",      colspan: 6, icon: "fa-receipt",         empty: "Silakan pilih tanggal awal dan tanggal akhir untuk menampilkan laporan transaksi." },
@@ -376,10 +378,13 @@
             }
             params.cashier_id = id;
         } else if (tab === "purchase") {
+            const detail = $("#purchase_detail").is(":checked");
+            cfg.colspan = detail ? 12 : 7;
+            params.detail = detail ? 1 : 0;
             let id = $("#purchase_form_id").val();
             if (!id) {
                 $(cfg.card).hide();
-                $(cfg.body).html(emptyHtml(cfg, "Pilih form belanja untuk menampilkan detail pembelian."));
+                $(cfg.body).html(emptyHtml(cfg, "Pilih form belanja untuk menampilkan laporan pembelian."));
                 return;
             }
             params.purchase_id = id;
@@ -527,6 +532,7 @@
         url += "&last_date=" + ($("#last_date_" + tab).val() || "");
 
         if (tab === "purchase") url += "&purchase_id=" + encodeURIComponent($("#purchase_form_id").val() || "");
+        if (tab === "purchase" && $("#purchase_detail").is(":checked")) url += "&detail=1";
         if (tab === "product") url += "&product_id=" + ($("#product_id").val() || "");
         if (tab === "category") url += "&category=" + ($("#category_id").val() || "");
         if (tab === "cashier") url += "&cashier_id=" + ($("#cashier_id").val() || "");
@@ -553,12 +559,20 @@
         window.open(url, "_self");
     }
 
-    // Mode Detail (khusus tab Per Kategori, Ringkasan Keuangan, Produk Terlaris):
-    // hanya Excel yang tersedia, PDF disembunyikan, teks "Export Excel" muncul.
+    // Mode detail mengubah bentuk tabel dan ekspor untuk tab yang mendukungnya.
     function toggleReportDetail(tab){
         let checked = $("#" + tab + "_detail").is(":checked");
-        $("#" + tab + "PdfBtn").toggle(!checked);
+        $("#" + tab + "PdfBtn").toggle(!checked || tab === "purchase");
         $("#" + tab + "ExcelBtn").toggleClass("is-detail", checked);
+        if(tab === "purchase"){
+            const columns = checked
+                ? ["No", "Tgl Beli", "No Penerimaan Barang", "No Referensi", "No Invoice", "Nama Supplier", "Kode Barang", "Nama Barang", "Satuan", "Barang Masuk/Qty", "Total Pembayaran", "Harga/Satuan"]
+                : ["Tgl Beli", "No Penerimaan Barang", "No Referensi", "No Invoice", "Nama Supplier", "Total Barang Masuk", "Total Pembayaran"];
+            $("#reportTablePurchase thead tr").html(columns.map(function(label){
+                return '<th class="text-center">' + label + '</th>';
+            }).join(""));
+            loadReport("purchase");
+        }
     }
 </script>
 

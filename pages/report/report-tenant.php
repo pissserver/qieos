@@ -70,6 +70,7 @@
 
                         </div>
 
+                        <div class="report-menu-subtabs" role="group" aria-label="Sub laporan">
                         <button class="report-menu-item active"
                             onclick="switchReportTab('all', this)">
                             <i class="fas fa-layer-group"></i>
@@ -89,6 +90,7 @@
                                 <small>Laporan berdasarkan tenant</small>
                             </div>
                         </button>
+                        </div>
 
                     </div>
 

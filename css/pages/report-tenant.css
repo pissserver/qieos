@@ -530,6 +530,10 @@
             gap:14px;
         }
 
+        .report-menu-subtabs{
+            display:contents;
+        }
+
         .report-menu-item{
             width:100%;
             border:none;
@@ -1003,23 +1007,41 @@
                 margin-bottom: 14px;
             }
 
+            .report-tenant-card .col-lg-9{
+                min-width:0;
+                max-width:100%;
+            }
+
             /* ---------- SUBTAB (jenis laporan) ---------- */
 
-            /* menu horizontal yang terscroll -> grid 2 kolom simetris,
-               hilangkan overflow supaya efek hover tidak terpotong */
+            /* Subreport tetap satu baris dan dapat digeser tanpa melebar ke luar layar. */
             .report-tenant-card .report-menu{
+                display:flex;
+                flex-direction:column;
+                gap:12px;
+                overflow:visible;
+                margin-bottom:0;
+            }
 
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-                overflow: visible;
-                margin-bottom: 0;
-
+            .report-tenant-card .report-menu-subtabs{
+                display:flex;
+                flex-wrap:nowrap;
+                gap:8px;
+                width:100%;
+                min-width:0;
+                overflow-x:auto;
+                overflow-y:hidden;
+                padding:2px 2px 8px;
+                -webkit-overflow-scrolling:touch;
+                overscroll-behavior-x:contain;
+                scrollbar-width:thin;
             }
 
             .report-tenant-card .report-menu-item{
 
-                min-width: 0;
+                flex:0 0 168px;
+                width:168px;
+                min-width:168px;
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
@@ -1079,11 +1101,15 @@
 
             /* ---------- KARTU DATA (minimal) ---------- */
 
-            /* matikan scrollbar dari .table-responsive di mobile
-               (thead disembunyikan, baris dijadikan kartu, jadi
-               tidak ada yang bisa di-scroll) */
+            /* Batasi overflow ke tabel agar halaman tetap selebar viewport. */
             .report-tenant-card .table-responsive{
-                overflow: visible !important;
+                width:100%;
+                max-width:100%;
+                min-width:0;
+                overflow-x:auto !important;
+                overflow-y:hidden !important;
+                -webkit-overflow-scrolling:touch;
+                overscroll-behavior-x:contain;
             }
 
             .report-tenant-card #reportTableAll,

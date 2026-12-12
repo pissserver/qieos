@@ -12,10 +12,31 @@
                 </div>
 
                 <div class="panel-subtitle">
-                    Detail pembelian per form belanja pada periode yang dipilih.
+                    Rekap atau detail pembelian berdasarkan form belanja.
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="purchase-restock-alert" role="note">
+        <span class="purchase-restock-alert-icon" aria-hidden="true">
+            <i class="fas fa-circle-info"></i>
+        </span>
+        <div class="purchase-restock-alert-copy">
+            <strong>Periksa status restock</strong>
+            <span>Jika Harga/Satuan masih Rp 0, data tersebut belum direstock.</span>
+        </div>
+        <a class="btn btn-primary purchase-restock-alert-link"
+           href="<?= BASE_URL ?>/pages/stock/restock.php"
+           target="_blank"
+           rel="noopener noreferrer"
+           aria-label="Buka halaman Restock di tab baru">
+            <span class="purchase-restock-link-icon" aria-hidden="true">
+                <i class="fas fa-boxes-stacked"></i>
+            </span>
+            <span>Buka Restock</span>
+            <i class="fas fa-arrow-up-right-from-square purchase-restock-link-external" aria-hidden="true"></i>
+        </a>
     </div>
 
     <div class="report-filter">
@@ -33,13 +54,23 @@
                 </select>
             </div>
 
-            <div class="col-md-8 d-flex align-items-end">
-                <button class="btn btn-success me-2 w-100" type="button" onclick="printExcel('purchase')">
+            <div class="col-md-2 d-flex align-items-end">
+                <input type="checkbox" id="purchase_detail" class="detail-toggle-input" onchange="toggleReportDetail('purchase')">
+                <label class="detail-toggle" for="purchase_detail" title="Tampilkan rincian pembelian per produk.">
+                    <span class="detail-toggle-icon"><i class="fas fa-list-ul"></i></span>
+                    <span class="detail-toggle-text">Detail</span>
+                    <span class="detail-toggle-switch"></span>
+                </label>
+            </div>
+
+            <div class="col-md-6 d-flex align-items-end">
+                <button id="purchaseExcelBtn" class="btn btn-success me-2 w-100" type="button" onclick="printExcel('purchase')">
                     <i class="fas fa-file-excel me-2"></i>
                     Export Excel
+                    <span class="excel-label">Detail</span>
                 </button>
 
-                <button class="btn btn-danger w-100" type="button" onclick="printPDF('purchase')">
+                <button id="purchasePdfBtn" class="btn btn-danger w-100" type="button" onclick="printPDF('purchase')">
                     <i class="fas fa-file-pdf me-2"></i>
                     Print PDF
                 </button>
@@ -54,29 +85,24 @@
         <table class="table align-middle" id="reportTablePurchase">
             <thead>
                 <tr>
-                    <th class="text-center" width="40">No</th>
                     <th class="text-center">Tgl Beli</th>
                     <th class="text-center">No Penerimaan Barang</th>
                     <th class="text-center">No Referensi</th>
                     <th class="text-center">No Invoice</th>
                     <th class="text-center">Nama Supplier</th>
-                    <th class="text-center">Kode Barang</th>
-                    <th class="text-center">Nama Barang</th>
-                    <th class="text-center">Satuan</th>
-                    <th class="text-center">Barang Masuk/Qty</th>
+                    <th class="text-center">Total Barang Masuk</th>
                     <th class="text-center">Total Pembayaran</th>
-                    <th class="text-center">Harga/Satuan</th>
                 </tr>
             </thead>
 
             <tbody id="reportPurchaseBody">
                 <tr>
-                    <td colspan="12">
+                    <td colspan="7">
                         <div class="loading-box">
                             <i class="fas fa-file-invoice"></i>
                             <h5>Belum Ada Data</h5>
                             <span>
-                                Pilih form belanja untuk menampilkan detail pembelian.
+                                Pilih form belanja untuk menampilkan rekap pembelian.
                             </span>
                         </div>
                     </td>

@@ -87,16 +87,28 @@ switch ($tab) {
             $qPurchase = mysqli_query($conn, "SELECT p.id, p.date, p.form, p.receipt FROM purchases p WHERE p.id = $purchase_id AND p.deleted_at IS NULL LIMIT 1");
             $purchase = $qPurchase ? mysqli_fetch_assoc($qPurchase) : null;
             if ($purchase) {
-                $q = mysqli_query($conn, "SELECT pi.id, pi.product_id, pi.qty_buy, pi.price_unit, pi.price_buy, pi.invoice_no, pi.unit_buy, s.name AS supplier_name, p.code AS product_code, p.name AS product_name, p.unit AS product_unit FROM purchase_items pi JOIN products p ON pi.product_id = p.id LEFT JOIN suppliers s ON s.id = pi.supplier_id WHERE pi.purchase_id = $purchase_id AND pi.deleted_at IS NULL AND pi.qty_buy IS NOT NULL ORDER BY pi.id ASC");
-                if ($q) {
-                    while ($r = mysqli_fetch_assoc($q)) {
+                if ($detail === 1) {
+                    $q = mysqli_query($conn, "SELECT pi.id, pi.product_id, pi.qty_buy, pi.price_unit, pi.price_buy, pi.invoice_no, pi.unit_buy, s.name AS supplier_name, p.code AS product_code, p.name AS product_name, p.unit AS product_unit FROM purchase_items pi JOIN products p ON pi.product_id = p.id LEFT JOIN suppliers s ON s.id = pi.supplier_id WHERE pi.purchase_id = $purchase_id AND pi.deleted_at IS NULL AND pi.qty_buy IS NOT NULL ORDER BY pi.id ASC");
+                    if ($q) {
+                        while ($r = mysqli_fetch_assoc($q)) {
+                            $r['purchase_date'] = $purchase['date'];
+                            $r['purchase_form'] = $purchase['form'];
+                            $r['purchase_id'] = $purchase['id'];
+                            $r['receipt'] = isset($purchase['receipt']) ? $purchase['receipt'] : '';
+                            $r['unit_buy'] = isset($r['unit_buy']) ? $r['unit_buy'] : '';
+                            $rows[] = $r;
+                            $total += (float) $r['price_buy'];
+                        }
+                    }
+                } else {
+                    $q = mysqli_query($conn, "SELECT COUNT(*) AS item_count, COALESCE(MAX(pi.invoice_no), '') AS invoice_no, COALESCE(MAX(s.name), '') AS supplier_name, COALESCE(SUM(pi.qty_stock), 0) AS total_stock, COALESCE(SUM(pi.price_buy), 0) AS total_payment FROM purchase_items pi LEFT JOIN suppliers s ON s.id = pi.supplier_id WHERE pi.purchase_id = $purchase_id AND pi.deleted_at IS NULL AND pi.qty_buy IS NOT NULL");
+                    if ($q && ($r = mysqli_fetch_assoc($q)) && (int) $r['item_count'] > 0) {
                         $r['purchase_date'] = $purchase['date'];
                         $r['purchase_form'] = $purchase['form'];
                         $r['purchase_id'] = $purchase['id'];
                         $r['receipt'] = isset($purchase['receipt']) ? $purchase['receipt'] : '';
-                        $r['unit_buy'] = isset($r['unit_buy']) ? $r['unit_buy'] : '';
                         $rows[] = $r;
-                        $total += (float) $r['price_buy'];
+                        $total = (float) $r['total_payment'];
                     }
                 }
             }
@@ -466,7 +478,7 @@ if ($tab === 'category' && $detail === 1) {
     }
     foreach ($omzetCols as $c) {
         $sheet->getStyle("{$c}{$firstDataRow}:{$c}$row")
-            ->getNumberFormat()->setFormatCode('"Rp " #,##0');
+            ->getNumberFormat()->setFormatCode('#,##0');
     }
 
     // Freeze kolom produk + baris header
@@ -623,7 +635,7 @@ if ($tab === 'summary' && $detail === 1) {
     ));
     $sheet->getStyle("A{$firstDataRow}:A$row")->getAlignment()->setHorizontal(PHPExcel_Style_Alignment::HORIZONTAL_CENTER);
     $sheet->getStyle("B{$firstDataRow}:B$row")->getAlignment()->setHorizontal(PHPExcel_Style_Alignment::HORIZONTAL_LEFT);
-    $sheet->getStyle("{$firstDateCol}{$firstDataRow}:{$lastCol}$row")->getNumberFormat()->setFormatCode('"Rp " #,##0');
+    $sheet->getStyle("{$firstDateCol}{$firstDataRow}:{$lastCol}$row")->getNumberFormat()->setFormatCode('#,##0');
     $sheet->getStyle("{$cTot}{$firstDataRow}:{$cTot}$row")->getFont()->setBold(true);
 
     $sheet->freezePane('C' . $firstDataRow);
@@ -836,7 +848,7 @@ if ($tab === 'best' && $detail === 1) {
     }
     foreach ($omzetCols as $c) {
         $sheet->getStyle("{$c}{$firstDataRow}:{$c}$row")
-            ->getNumberFormat()->setFormatCode('"Rp " #,##0');
+            ->getNumberFormat()->setFormatCode('#,##0');
     }
 
     $sheet->freezePane('D' . $firstDataRow);
@@ -908,6 +920,9 @@ $headers = [
     'unpaid'   => ['No', 'Kode Pesanan', 'Tanggal', 'Kasir', 'Total', 'Status'],
     'stock'    => ['No', 'Nama Produk', 'Qty Awal', 'Qty Masuk', 'Qty Keluar', 'Adjustment Masuk (Penambahan)', 'Adjustment Keluar (Pengurangan)', 'Saldo Akhir']
 ];
+if ($tab === 'purchase' && $detail !== 1) {
+    $headers['purchase'] = ['Tgl Beli', 'No Penerimaan Barang', 'No Referensi', 'No Invoice', 'Nama Supplier', 'Total Barang Masuk', 'Total Pembayaran'];
+}
 
 $hdrs = isset($headers[$tab]) ? $headers[$tab] : $headers['all'];
 $lastCol = chr(ord('A') + count($hdrs) - 1);
@@ -998,20 +1013,30 @@ for ($idx = 0; $idx < $count; $idx++) {
             break;
 
         case 'purchase':
-            $receiptExcel = isset($r['receipt']) && $r['receipt'] !== '' ? $r['receipt'] : '';
-            $unitExcel = !empty($r['unit_buy']) ? $r['unit_buy'] : $r['product_unit'];
-            $sheet->setCellValue("A$row", $no);
-            $sheet->setCellValue("B$row", date('d M Y', strtotime($r['purchase_date'])));
-            $sheet->setCellValue("C$row", $receiptExcel);
-            $sheet->setCellValue("D$row", $r['purchase_form']);
-            $sheet->setCellValueExplicit("E$row", (string) $r['invoice_no'], PHPExcel_Cell_DataType::TYPE_STRING);
-            $sheet->setCellValue("F$row", $r['supplier_name'] ? $r['supplier_name'] : '-');
-            $sheet->setCellValue("G$row", $r['product_code']);
-            $sheet->setCellValue("H$row", $r['product_name']);
-            $sheet->setCellValue("I$row", strtoupper($unitExcel));
-            $sheet->setCellValue("J$row", (int) $r['qty_buy']);
-            $sheet->setCellValue("K$row", (float) $r['price_buy']);
-            $sheet->setCellValue("L$row", (float) $r['price_unit']);
+            if ($detail === 1) {
+                $receiptExcel = isset($r['receipt']) && $r['receipt'] !== '' ? $r['receipt'] : '';
+                $unitExcel = !empty($r['unit_buy']) ? $r['unit_buy'] : $r['product_unit'];
+                $sheet->setCellValue("A$row", $no);
+                $sheet->setCellValue("B$row", date('d M Y', strtotime($r['purchase_date'])));
+                $sheet->setCellValue("C$row", $receiptExcel);
+                $sheet->setCellValue("D$row", $r['purchase_form']);
+                $sheet->setCellValueExplicit("E$row", (string) $r['invoice_no'], PHPExcel_Cell_DataType::TYPE_STRING);
+                $sheet->setCellValue("F$row", $r['supplier_name'] ? $r['supplier_name'] : '-');
+                $sheet->setCellValue("G$row", $r['product_code']);
+                $sheet->setCellValue("H$row", $r['product_name']);
+                $sheet->setCellValue("I$row", strtoupper($unitExcel));
+                $sheet->setCellValue("J$row", (int) $r['qty_buy']);
+                $sheet->setCellValue("K$row", (float) $r['price_buy']);
+                $sheet->setCellValue("L$row", (float) $r['price_unit']);
+            } else {
+                $sheet->setCellValue("A$row", date('d M Y', strtotime($r['purchase_date'])));
+                $sheet->setCellValue("B$row", $r['receipt'] ?: '-');
+                $sheet->setCellValue("C$row", $r['purchase_form']);
+                $sheet->setCellValueExplicit("D$row", (string) $r['invoice_no'], PHPExcel_Cell_DataType::TYPE_STRING);
+                $sheet->setCellValue("E$row", $r['supplier_name'] ?: '-');
+                $sheet->setCellValue("F$row", (float) $r['total_stock']);
+                $sheet->setCellValue("G$row", (float) $r['total_payment']);
+            }
             break;
 
         case 'profit':
@@ -1075,7 +1100,6 @@ for ($idx = 0; $idx < $count; $idx++) {
             $sheet->setCellValue("E$row", (float) $r['omzet']);
             if (!empty($r['is_combo'])) {
                 $sheet->getStyle("B$row")->getAlignment()->setWrapText(true);
-                $sheet->getStyle("D$row")->getNumberFormat()->setFormatCode('0" (sudah diinclude ke qty produk asli)"');
             }
             $totalQty += (int) $r['qty_sold'];
             break;
@@ -1161,6 +1185,9 @@ $totalColMap = [
     'best'     => 'E',
     'unpaid'   => 'E'
 ];
+if ($tab === 'purchase' && $detail !== 1) {
+    $totalColMap['purchase'] = 'G';
+}
 $totalCol = isset($totalColMap[$tab]) ? $totalColMap[$tab] : 'D';
 $totalColIdx = ord($totalCol) - ord('A');
 $mergeEndCol = chr(ord('A') + max(0, $totalColIdx - 1));
@@ -1221,23 +1248,24 @@ if ($tab === 'best' || $tab === 'category') {
     $sheet->getStyle("D$row")->applyFromArray($goldTotal);
     $sheet->getStyle("D$row")->getNumberFormat()->setFormatCode('#,##0');
     $sheet->getStyle("E$row")->applyFromArray($goldTotal);
-    $sheet->getStyle("E$row")->getNumberFormat()->setFormatCode('"Rp " #,##0');
+    $sheet->getStyle("E$row")->getNumberFormat()->setFormatCode('#,##0');
 } elseif ($tab === 'product') {
     $sheet->getStyle("E$row")->applyFromArray($goldTotal);
     $sheet->getStyle("E$row")->getNumberFormat()->setFormatCode('#,##0');
     $sheet->getStyle("G$row")->applyFromArray($goldTotal);
-    $sheet->getStyle("G$row")->getNumberFormat()->setFormatCode('"Rp " #,##0');
+    $sheet->getStyle("G$row")->getNumberFormat()->setFormatCode('#,##0');
 } else {
     $sheet->getStyle($totalCol . $row)->applyFromArray($goldTotal);
-    $sheet->getStyle($totalCol . $row)->getNumberFormat()->setFormatCode('"Rp " #,##0');
+    $sheet->getStyle($totalCol . $row)->getNumberFormat()->setFormatCode('#,##0');
 }
 
 }
 
-$rpColMap = [
+$numberColMap = [
     'summary'  => ['D'],
     'omzet'    => ['F'],
     'expense'  => ['E'],
+    'purchase' => $detail === 1 ? ['K', 'L'] : ['G'],
     'profit'   => ['C', 'D', 'E'],
     'margin'   => ['D', 'E', 'G'],
     'all'      => ['E'],
@@ -1248,13 +1276,16 @@ $rpColMap = [
     'unpaid'   => ['E'],
     'stock'    => []
 ];
-$rpCols = isset($rpColMap[$tab]) ? $rpColMap[$tab] : ['D'];
+$numberCols = isset($numberColMap[$tab]) ? $numberColMap[$tab] : ['D'];
 if ($hasDataRows) {
-    foreach ($rpCols as $c) {
-        $sheet->getStyle("{$c}8:{$c}" . ($row - 1))->getNumberFormat()->setFormatCode('"Rp " #,##0');
+    foreach ($numberCols as $c) {
+        $sheet->getStyle("{$c}8:{$c}" . ($row - 1))->getNumberFormat()->setFormatCode('#,##0');
     }
     if ($tab === 'margin') {
         $sheet->getStyle("F8:F" . ($row - 1))->getNumberFormat()->setFormatCode('0.0%');
+    }
+    if ($tab === 'purchase' && $detail !== 1) {
+        $sheet->getStyle("F8:F" . $lastDataRow)->getNumberFormat()->setFormatCode('#,##0');
     }
 }
 

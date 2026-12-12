@@ -377,36 +377,30 @@
             overflow:hidden;
         }
 
-        /* aksi: menempel kanan atas kartu, satu baris dengan nama form */
+        /* Sembunyikan sel desktop; tombol dipindah ke samping total di mobile. */
         #purchaseTable tbody td:last-child{
-            position:absolute;
-            top:11px;
-            right:11px;
-            z-index:3;
-            float:none;
-            margin:0;
-            padding:0 !important;
-            overflow:visible;
+            display:none !important;
         }
 
         .mp-actions{
             display:flex;
             align-items:center;
-            gap:4px;
+            justify-content:flex-end;
+            flex:0 0 auto;
+            gap:5px;
             width:max-content;
+            margin-left:auto;
         }
 
         .purchase-box{
             gap:10px;
             min-width:0;
             flex:1 1 auto;
-            /* sisakan ruang agar nama form tidak tertimpa tombol aksi */
-            padding-right:96px;
         }
 
         .purchase-box-text{
             min-width:0;
-            overflow:hidden;
+            overflow:visible;
         }
 
         #purchaseTable tbody td.workflow-status-cell{
@@ -414,6 +408,7 @@
             width:100% !important;
             padding-left:50px !important;
             text-align:left !important;
+            overflow:visible !important;
         }
 
         .purchase-workflow-status{
@@ -497,18 +492,30 @@
             flex:0 0 auto;
         }
 
+        .mp-meta-bottom{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            flex:0 0 100%;
+            width:100%;
+            min-width:0;
+            margin-top:8px;
+            padding-top:8px;
+            border-top:1px dashed #e2e8f0;
+        }
+
         /* total belanja: label kecil di atas, nominal di bawahnya */
         .mp-meta-total{
             display:flex;
             flex-direction:column;
             align-items:flex-start;
             gap:2px;
-            flex:0 0 100%;
-            width:100%;
+            flex:1 1 auto;
+            width:auto;
             min-width:0;
-            margin-top:11px;
-            padding-top:9px;
-            border-top:1px dashed #e2e8f0;
+            margin:0;
+            padding:0;
+            border:0;
             color:#0f172a;
         }
 
@@ -543,10 +550,10 @@
         }
 
         .action-btn{
-            width:26px;
-            height:26px;
-            font-size:10px;
-            border-radius:8px;
+            width:30px;
+            height:30px;
+            font-size:11px;
+            border-radius:9px;
             margin:0;
             flex:0 0 auto;
             padding:0;

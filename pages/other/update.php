@@ -74,7 +74,10 @@ include '../../sessions/session.php';
         </div>
     </div>
 
-    <!-- Add MODAL -->
+</div>
+</main>
+
+<!-- Add MODAL -->
     <div class="modal fade" id="addUpdateModal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content stock-panel border-0">
@@ -178,9 +181,6 @@ include '../../sessions/session.php';
         </div>
 
     </div>
-</div>
-</main>
-
 <?php include '../../script/footscript.php'; ?>
 
 <script src="<?php echo BASE_URL; ?>/script/datatable-compact.js?v=<?php echo filemtime(__DIR__ . '/../../script/datatable-compact.js'); ?>"></script>
@@ -441,7 +441,7 @@ include '../../sessions/session.php';
     // Add Modal
     $(document).on('click','#btnAddUpdate',function(){
 
-        $('#addUpdateModal').modal('show');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('addUpdateModal')).show();
 
         document.getElementById('addUpdateContent').innerHTML = `
             <div class="text-center py-5">
@@ -536,7 +536,7 @@ include '../../sessions/session.php';
                     type:'success'
                 });
 
-                $('#addUpdateModal').modal('hide');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('addUpdateModal')).hide();
 
                 setTimeout(() => {
                     loadUpdateTable();
@@ -570,7 +570,7 @@ include '../../sessions/session.php';
 
         let id = $(this).data('id');
 
-        $('#editUpdateModal').modal('show');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('editUpdateModal')).show();
 
         document.getElementById('editUpdateContent').innerHTML = `
             <div class="text-center py-5">
@@ -658,7 +658,7 @@ include '../../sessions/session.php';
                     type:'success'
                 });
 
-                $('#editUpdateModal').modal('hide');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('editUpdateModal')).hide();
 
                 setTimeout(() => {
                     loadUpdateTable();

@@ -24,6 +24,118 @@
     animation: fadeReport .35s;
 }
 
+.purchase-restock-alert{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:18px;
+    padding:13px 16px;
+    border:1px solid #bfdbfe;
+    border-left:4px solid #3b82f6;
+    border-radius:14px;
+    background:linear-gradient(110deg,#eff6ff 0%,#f8fbff 100%);
+    color:#334155;
+}
+
+.purchase-restock-alert-icon{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 38px;
+    width:38px;
+    height:38px;
+    border-radius:12px;
+    background:#dbeafe;
+    color:#1d4ed8;
+    font-size:16px;
+}
+
+.purchase-restock-alert-copy{
+    display:grid;
+    gap:2px;
+    flex:1 1 auto;
+    min-width:0;
+    font-size:13px;
+    line-height:1.45;
+}
+
+.purchase-restock-alert-copy strong{
+    color:#1e3a8a;
+    font-size:13px;
+}
+
+.purchase-restock-alert-link{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    flex:0 0 auto;
+    min-height:44px;
+    padding:6px 14px 6px 7px;
+    border:1px solid rgba(255,255,255,.2);
+    border-radius:12px;
+    background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);
+    box-shadow:0 5px 12px rgba(37,99,235,.2);
+    color:#fff;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.01em;
+    text-decoration:none;
+    transition:background .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.purchase-restock-link-icon{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:30px;
+    height:30px;
+    border-radius:9px;
+    background:rgba(255,255,255,.16);
+    font-size:13px;
+}
+
+.purchase-restock-link-external{
+    margin-left:2px;
+    font-size:11px;
+    opacity:.8;
+}
+
+.purchase-restock-alert-link:hover{
+    transform:translateY(-1px);
+    border-color:rgba(255,255,255,.3);
+    background:linear-gradient(135deg,#2563eb 0%,#1e40af 100%);
+    box-shadow:0 8px 16px rgba(37,99,235,.28);
+    color:#fff;
+}
+
+.purchase-restock-alert-link:focus-visible{
+    outline:3px solid rgba(37,99,235,.3);
+    outline-offset:3px;
+}
+
+.purchase-restock-alert-link:active{
+    transform:translateY(0);
+    box-shadow:0 3px 8px rgba(37,99,235,.2);
+}
+
+@media (prefers-reduced-motion:reduce){
+    .purchase-restock-alert-link{
+        transition:none;
+    }
+}
+
+@media (max-width:575.98px){
+    .purchase-restock-alert{
+        align-items:flex-start;
+        flex-wrap:wrap;
+    }
+
+    .purchase-restock-alert-link{
+        margin-left:52px;
+    }
+}
+
 .rank-badge {
     display: inline-flex;
     align-items: center;
@@ -548,21 +660,45 @@
         margin-bottom: 14px;
     }
 
+    .report-sales-card .col-lg-9{
+        min-width:0;
+        max-width:100%;
+    }
+
     /* ---------- SUBTAB (jenis laporan) ---------- */
 
-    /* menu horizontal yang terscroll -> grid 2 kolom simetris */
+    /* Pilihan sublaporan tetap satu baris dan dapat digeser horizontal. */
     .report-sales-card .report-menu{
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        display:flex;
+        flex-direction:column;
+        gap:12px;
         overflow: visible;
         margin-bottom: 0;
-        flex-direction: column;
+    }
+
+    .report-sales-card .report-menu-subtabs{
+        display:flex;
+        flex-wrap:nowrap;
+        gap:8px;
+        width:100%;
+        min-width:0;
+        overflow-x:auto;
+        overflow-y:hidden;
+        padding:2px 2px 8px;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-x:contain;
+        scrollbar-width:thin;
     }
 
     .report-sales-card .report-menu-toggle{
-        grid-column: 1 / -1;
+        width:100%;
         margin-bottom: 12px;
+    }
+
+    .report-sales-card .report-menu-subtabs > .report-menu-item{
+        flex:0 0 168px;
+        width:168px;
+        min-width:168px;
     }
 
     .report-sales-card .report-menu-toggle-btn{
@@ -628,7 +764,13 @@
     /* ---------- KARTU DATA (minimal) ---------- */
 
     .report-sales-card .table-responsive{
-        overflow: visible !important;
+        width:100%;
+        max-width:100%;
+        min-width:0;
+        overflow-x:auto !important;
+        overflow-y:hidden !important;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-x:contain;
     }
 
     .report-sales-card #reportTableSummary,

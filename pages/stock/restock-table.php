@@ -113,11 +113,13 @@ $q = mysqli_query($conn,"
                     </span>
                     <?php endif; ?>
 
-                    <span class="mp-meta-total">
-                        <span class="mp-meta-total-value">
-                            Rp <?= number_format($d['total_price'], 0, ',', '.') ?>
+                    <div class="mp-meta-bottom">
+                        <span class="mp-meta-total">
+                            <span class="mp-meta-total-value">
+                                Rp <?= number_format($d['total_price'], 0, ',', '.') ?>
+                            </span>
                         </span>
-                    </span>
+                    </div>
                 </div>
             </div>
         </div>

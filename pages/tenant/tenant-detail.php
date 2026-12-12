@@ -427,6 +427,8 @@
         </div>
     </div>
 
+</main>
+
     <!-- Add MODAL -->
     <div class="modal fade" id="addPaymentModal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered">
@@ -556,8 +558,6 @@
             </div>
         </div>
     </div>
-</main>
-
 <?php include '../../script/footscript.php'; ?>
 
 <script src="<?php echo BASE_URL; ?>/script/datatable-compact.js?v=<?php echo filemtime(__DIR__ . '/../../script/datatable-compact.js'); ?>"></script>
@@ -566,18 +566,21 @@
 <script>
     const tenantToggle=document.getElementById("tenantToggle");
     const tenantMenu=document.getElementById("tenantMenu");
-    const tenantArrow=document.getElementById("tenantArrow");
-
-    const tenantPanelHeader = document.querySelector('.panel-header');
+    const tenantPanelHeader=tenantToggle.closest(".panel-header");
 
     function positionTenantMenu(){
         if(window.innerWidth > 575) return;
 
-        const rect = tenantPanelHeader.getBoundingClientRect();
+        const headerRect=tenantPanelHeader.getBoundingClientRect();
+        const toggleRect=tenantToggle.getBoundingClientRect();
+        const menuWidth=Math.max(0, Math.min(320, window.innerWidth - 48));
+        const maxLeft=window.innerWidth - menuWidth - 24;
+        const centeredLeft=headerRect.left + headerRect.width / 2 - menuWidth / 2;
+        const viewportLeft=Math.max(24, Math.min(centeredLeft, maxLeft));
 
-        tenantMenu.style.setProperty('--tm-left', rect.left + 'px');
-        tenantMenu.style.setProperty('--tm-width', rect.width + 'px');
-        tenantMenu.style.setProperty('--tm-top', (rect.bottom + 10) + 'px');
+        tenantMenu.style.setProperty("--tm-top", (toggleRect.bottom - headerRect.top + 8) + "px");
+        tenantMenu.style.setProperty("--tm-left", (viewportLeft - headerRect.left) + "px");
+        tenantMenu.style.setProperty("--tm-width", menuWidth + "px");
     }
 
     tenantToggle.addEventListener("click",function(e){
@@ -585,8 +588,8 @@
         e.stopPropagation();
 
         positionTenantMenu();
-
-        tenantMenu.classList.toggle("show");
+        const isOpen=tenantMenu.classList.toggle("show");
+        tenantPanelHeader.classList.toggle("tenant-menu-open", isOpen);
 
         tenantToggle.classList.toggle("active");
 
@@ -595,13 +598,13 @@
     document.addEventListener("click",function(){
 
         tenantMenu.classList.remove("show");
+        tenantPanelHeader.classList.remove("tenant-menu-open");
 
         tenantToggle.classList.remove("active");
 
     });
 
     window.addEventListener("resize",positionTenantMenu);
-    window.addEventListener("scroll",positionTenantMenu,true);
 </script>
 
 <!-- Switch Payment Tab -->
@@ -1039,7 +1042,7 @@
         let type = $(this).data('type');
         let tenant_id = $(this).data('tenant-id');
 
-        $('#addPaymentModal').modal('show');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('addPaymentModal')).show();
 
         const paymentType = type === 'tenant' ? 'Pembayaran Tenant' : 'Pembayaran Air & Listrik';
         $('#addPaymentTitle').text('Tambah ' + paymentType);
@@ -1088,7 +1091,7 @@
 
                 QToast('Berhasil', 'Data berhasil ditambahkan', 'success');
 
-                $('#addPaymentModal').modal('hide');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('addPaymentModal')).hide();
 
                 setTimeout(() => {
                     loadPayment(type);
@@ -1115,7 +1118,7 @@
         let id = $(this).data('id');
         let type = $(this).data('type');
 
-        $('#editPaymentModal').modal('show');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('editPaymentModal')).show();
 
         const paymentType = type === 'tenant' ? 'Pembayaran Tenant' : 'Pembayaran Air & Listrik';
         $('#editPaymentTitle').text('Edit ' + paymentType);
@@ -1153,7 +1156,7 @@
 
                 QToast('Berhasil', 'Data berhasil diperbarui', 'success');
 
-                $('#editPaymentModal').modal('hide');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('editPaymentModal')).hide();
 
                 updateRowInTable(id, type);
 
@@ -1281,7 +1284,7 @@
         document.getElementById('editTenantId').value = this.dataset.id;
         document.getElementById('editTenantName').value = this.dataset.name;
         document.getElementById('editTenantOwner').value = this.dataset.owner;
-        new bootstrap.Modal(document.getElementById('editTenantModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('editTenantModal')).show();
     });
 
     document.getElementById('editTenantForm').addEventListener('submit', async function(e){
@@ -1301,7 +1304,7 @@
 
             if(data.status === 'success'){
                 QToast('Berhasil', 'Data tenant berhasil diperbarui', 'success');
-                bootstrap.Modal.getInstance(document.getElementById('editTenantModal')).hide();
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('editTenantModal')).hide();
 
                 // Update UI tanpa refresh
                 let newName = document.getElementById('editTenantName').value;
