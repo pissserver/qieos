@@ -620,6 +620,9 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             opts.dropdownParent = $('#editPurchaseModal .modal-content');
         }
         $sel.select2(opts);
+        $sel.off('select2:open.unitDropdown').on('select2:open.unitDropdown', function(){
+            $('.select2-container--open .select2-dropdown').addClass('unit-select-dropdown');
+        });
     }
 
     function initProductSelect(sel){
@@ -702,6 +705,18 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
     }
 
     let purchaseIsMobile = isPurchaseMobile();
+
+    function positionPurchaseActions(mobile){
+        $('#purchaseTable tbody tr.purchase-row').each(function(){
+            const $row = $(this);
+            const $actions = $row.find('.mp-actions');
+            const $target = mobile ? $row.find('.mp-meta-bottom') : $row.children('td:last-child');
+
+            if($actions.length && $target.length && $actions.parent()[0] !== $target[0]){
+                $target.append($actions);
+            }
+        });
+    }
 
     function purchaseDataTable(){
         const mobile = isPurchaseMobile();
@@ -800,6 +815,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
            halaman Master. */
         if(mobile) options.dom = "fltip";
 
+        positionPurchaseActions(mobile);
         const dt = $('#purchaseTable').DataTable(options);
 
         dt.columns.adjust();

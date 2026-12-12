@@ -1313,6 +1313,11 @@
             margin-bottom:0;
         }
 
+        #editPurchaseContent .item-row > .row:not(.mt-1) > .item-product,
+        #editPurchaseContent .item-row > .row:not(.mt-1) > .item-price{
+            grid-column:1 / -1;
+        }
+
         .input-group-modern{
             gap:8px;
             min-width:0;
@@ -1383,10 +1388,19 @@
             font-size:12.5px;
         }
 
+        #editPurchaseContent .unit-select + .select2-container--default .select2-selection--single .select2-selection__rendered{
+            font-size:11.5px;
+        }
+
         .item-row .select2-container--default .select2-results__option,
         .item-row .select2-container--default .select2-search--dropdown .select2-search__field,
         .item-row .select2-container--default .select2-results__message{
             font-size:12.5px;
+        }
+
+        #editPurchaseModal .select2-dropdown.unit-select-dropdown .select2-results__option,
+        #editPurchaseModal .select2-dropdown.unit-select-dropdown .select2-search--dropdown .select2-search__field{
+            font-size:11px;
         }
 
         /* tombol hapus jadi pill penuh, di tengah (form utama & modal) */
