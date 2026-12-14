@@ -506,10 +506,58 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         }
     }
 
+    function updateEditPurchaseTotal(){
+        const container = document.getElementById('itemsContainerEdit');
+        const totalLabel = document.getElementById('editPurchaseTotal');
+        const countLabel = document.getElementById('editPurchaseItemCount');
+        if(!container || !totalLabel) return;
+
+        const prices = container.querySelectorAll('input[name="price_buy[]"]');
+        let total = 0;
+        prices.forEach(function(input){
+            const price = Number(input.value);
+            if(Number.isFinite(price)) total += price;
+        });
+
+        totalLabel.textContent = 'Rp ' + total.toLocaleString('id-ID', {maximumFractionDigits: 0});
+        if(countLabel){
+            countLabel.textContent = container.querySelectorAll('.item-row').length + ' item';
+        }
+    }
+
+    document.addEventListener('input', function(event){
+        if(event.target.matches('#itemsContainerEdit input[name="price_buy[]"]')){
+            updateEditPurchaseTotal();
+        }
+    });
+
     document.getElementById('itemsContainer').addEventListener('change', function(event){
         if(event.target.matches('.product-select')){
             updatePurchaseItemCount();
         }
+    });
+
+    document.addEventListener('keydown', function(event){
+        if(event.key !== 'Tab' || event.shiftKey) return;
+
+        const priceInput = event.target.closest('input[name="price_buy[]"]');
+        if(!priceInput) return;
+
+        const itemsContainer = priceInput.closest('#itemsContainer, #itemsContainerEdit');
+        if(!itemsContainer) return;
+
+        const rows = itemsContainer.querySelectorAll('.item-row');
+        if(priceInput.closest('.item-row') !== rows[rows.length - 1]) return;
+
+        event.preventDefault();
+        if(itemsContainer.id === 'itemsContainerEdit'){
+            addItemEdit();
+        }else{
+            addItem();
+        }
+
+        const newProductSelect = itemsContainer.querySelector('.item-row:last-child .product-select');
+        $(newProductSelect).select2('open');
     });
 
     // Satuan dasar dan konversi yang hanya berlaku untuk tiap produk.
@@ -1227,12 +1275,14 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         applyItemSelect2($(last));
         let lastUnit = document.querySelector('#itemsContainerEdit .item-row:last-child select.unit-select');
         applyUnitSelect2($(lastUnit));
+        updateEditPurchaseTotal();
     }
 
     function removeItem(button)
     {
         button.closest('.item-row').remove();
         updatePurchaseItemCount();
+        updateEditPurchaseTotal();
     }
 </script>
 
@@ -1256,6 +1306,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         .then(html => {
             document.getElementById('editPurchaseContent').innerHTML = html;
             initEditSelects();
+            updateEditPurchaseTotal();
             if($('#editPurchaseForm').attr('data-is-locked') === '1'){
                 $('#itemsContainerEdit :input, #editPurchaseForm select[name="supplier_id"], #editPurchaseForm input[name="invoice_no"]').prop('disabled', true);
                 $('#editPurchaseForm .mp-add-footer').remove();
