@@ -53,6 +53,9 @@ $items = [];
 while($item = mysqli_fetch_assoc($q)){
     $items[] = $item;
 }
+$totalPurchasePrice = array_sum(array_map(function($item){
+    return (float)$item['price_buy'];
+}, $items));
 $defaultSupplierId = count($items) > 0 ? (int)$items[0]['supplier_id'] : 0;
 $defaultInvoiceNo = count($items) > 0 ? (string)$items[0]['invoice_no'] : '';
 
@@ -319,6 +322,21 @@ function buildUnitOptions($productUnits, $productId, $current){
 
         <?php } ?>
 
+    </div>
+
+    <div class="purchase-edit-total">
+        <div class="purchase-edit-total-copy">
+            <span class="purchase-edit-total-icon" aria-hidden="true">
+                <i class="fas fa-wallet"></i>
+            </span>
+            <span class="purchase-edit-total-label">
+                <strong>Total keseluruhan</strong>
+                <small id="editPurchaseItemCount"><?= count($items) ?> item</small>
+            </span>
+        </div>
+        <strong class="purchase-edit-total-amount" id="editPurchaseTotal" aria-live="polite" aria-atomic="true">
+            Rp <?= number_format($totalPurchasePrice, 0, ',', '.') ?>
+        </strong>
     </div>
 
     <?php if(!$isPurchaseLocked): ?>

@@ -988,6 +988,70 @@
         margin:0;
     }
 
+    .purchase-edit-total{
+        display:grid;
+        grid-template-columns:minmax(0, 1fr) auto;
+        align-items:center;
+        gap:12px;
+        margin:14px 0 18px;
+        padding:14px 16px;
+        border:1px solid #dbeafe;
+        border-radius:14px;
+        background:linear-gradient(110deg,#f8fbff 0%,#eff6ff 100%);
+    }
+
+    .purchase-edit-total-copy{
+        display:flex;
+        align-items:center;
+        gap:11px;
+        min-width:0;
+    }
+
+    .purchase-edit-total-icon{
+        display:grid;
+        place-items:center;
+        flex:0 0 38px;
+        width:38px;
+        height:38px;
+        border-radius:12px;
+        background:#dbeafe;
+        color:#1d4ed8;
+        font-size:15px;
+    }
+
+    .purchase-edit-total-label{
+        display:block;
+        min-width:0;
+        color:#334155;
+        line-height:1.35;
+    }
+
+    .purchase-edit-total-label strong{
+        display:block;
+        color:#1e3a8a;
+        font-size:13px;
+        font-weight:700;
+    }
+
+    .purchase-edit-total-label small{
+        display:block;
+        margin-top:2px;
+        color:#64748b;
+        font-size:11px;
+    }
+
+    .purchase-edit-total-amount{
+        min-width:0;
+        max-width:100%;
+        color:#1e3a8a;
+        font-size:clamp(18px,2.4vw,24px);
+        font-weight:800;
+        font-variant-numeric:tabular-nums;
+        line-height:1.2;
+        text-align:right;
+        overflow-wrap:anywhere;
+    }
+
     /* FORM ITEM */
     .item-row{
         align-items:center;
@@ -1136,6 +1200,19 @@
     }
 
     @media (max-width:575.98px){
+        .purchase-edit-total{
+            grid-template-columns:minmax(0,1fr);
+            gap:8px;
+            margin:12px 0 16px;
+            padding:12px;
+        }
+
+        .purchase-edit-total-amount{
+            padding-left:48px;
+            font-size:clamp(18px,5vw,22px);
+            text-align:left;
+        }
+
         .purchase-flow-guide{
             margin-bottom:18px;
             padding:15px;
