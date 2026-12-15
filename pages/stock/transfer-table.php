@@ -17,9 +17,6 @@ GROUP BY r.id
 ORDER BY r.id DESC
 ");
 
-/* Daftar item dibatasi 10 baris. Sisanya diringkas jadi satu
-   keterangan "+n produk lainnya" di bawah daftar. */
-$ITEM_MAX = 10;
 ?>
 
 <?php if(mysqli_num_rows($q)==0): ?>
@@ -58,7 +55,6 @@ $ITEM_MAX = 10;
 
     $reqId    = (int)$d['id'];
     $totalQty = (int)$d['total_qty'];
-    $shown    = count($items);
 ?>
 
 <article class="request-card" data-request-id="<?= $reqId ?>">
@@ -142,7 +138,7 @@ $ITEM_MAX = 10;
 
                 <div class="item-list">
 
-                    <?php foreach(array_slice($items, 0, $ITEM_MAX) as $it): ?>
+                    <?php foreach($items as $it): ?>
 
                     <div class="item-line" title="<?= htmlspecialchars($it['name'] . ' (' . $it['code'] . ')') ?>">
 
@@ -177,15 +173,6 @@ $ITEM_MAX = 10;
                     <?php endforeach; ?>
 
                 </div>
-
-                <?php if($shown > $ITEM_MAX): ?>
-
-                <div class="line-more">
-                    <i class="fas fa-ellipsis-h" aria-hidden="true"></i>
-                    <?= number_format($shown - $ITEM_MAX) ?> produk lainnya
-                </div>
-
-                <?php endif; ?>
 
             </div>
 
