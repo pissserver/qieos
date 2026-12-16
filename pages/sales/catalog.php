@@ -247,7 +247,13 @@ if($cq){
                                             value="0"
                                             class="qty-mini-input"
                                             data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>"
-                                            readonly>
+                                            inputmode="numeric"
+                                            pattern="[0-9]*"
+                                            autocomplete="off"
+                                            aria-label="Jumlah <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                            onfocus="this.select()"
+                                            oninput="syncQty('<?php echo $row['id']; ?>', this)"
+                                            onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
 
                                         <button class="qty-mini-btn qty-mini-plus"
                                             onclick="increaseQty('<?php echo $row['id']; ?>')">
@@ -304,7 +310,12 @@ if($cq){
                                             <i class="fas fa-minus"></i>
                                         </button>
                                         <input type="text" id="mqty-<?php echo $row['id']; ?>" value="0"
-                                            class="mobile-qty-val" data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>" readonly>
+                                            class="mobile-qty-val" data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>"
+                                            inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+                                            aria-label="Jumlah <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                            onfocus="this.select()"
+                                            oninput="syncQty('<?php echo $row['id']; ?>', this)"
+                                            onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
                                         <button class="mobile-qty-btn mobile-qty-plus" onclick="increaseQtyMobile('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-plus"></i>
                                         </button>
@@ -405,17 +416,21 @@ if($cq){
 
         function increaseQty(id) {
             let input = document.getElementById('qty-' + id);
-            let stock = parseInt(input.dataset.stock || 0);
-            let currentVal = parseInt(input.value || 0);
+            if (!input) return;
+            let stock = parseInt(input.dataset.stock || '0', 10);
+            let currentVal = parseInt(input.value || '0', 10) || 0;
 
             if (currentVal < stock) {
                 input.value = currentVal + 1;
             }
+            let mInput = document.getElementById('mqty-' + id);
+            if (mInput) mInput.value = input.value;
         }
 
         function decreaseQty(id) {
             let input = document.getElementById('qty-' + id);
-            let val = parseInt(input.value);
+            if (!input) return;
+            let val = parseInt(input.value || '0', 10) || 0;
             if (val > 0) input.value = val - 1;
 
             // sync mobile qty
@@ -423,11 +438,35 @@ if($cq){
             if (mInput) mInput.value = input.value;
         }
 
+        function syncQty(id, source) {
+            let stock = Math.max(0, parseInt(source.dataset.stock || '0', 10) || 0);
+            let digits = source.value.replace(/\D/g, '');
+            let value = digits === '' ? '' : String(Math.min(parseInt(digits, 10) || 0, stock));
+            let dInput = document.getElementById('qty-' + id);
+            let mInput = document.getElementById('mqty-' + id);
+
+            if (source.value !== value) source.value = value;
+            if (dInput && dInput !== source) dInput.value = value;
+            if (mInput && mInput !== source) mInput.value = value;
+        }
+
+        function normalizeQty(id, source) {
+            syncQty(id, source);
+            if (source.value === '') {
+                source.value = '0';
+                let dInput = document.getElementById('qty-' + id);
+                let mInput = document.getElementById('mqty-' + id);
+                if (dInput) dInput.value = '0';
+                if (mInput) mInput.value = '0';
+            }
+        }
+
         function increaseQtyMobile(id) {
             let mInput = document.getElementById('mqty-' + id);
             let dInput = document.getElementById('qty-' + id);
-            let stock = parseInt(mInput.dataset.stock || 0);
-            let currentVal = parseInt(mInput.value || 0);
+            if (!mInput) return;
+            let stock = parseInt(mInput.dataset.stock || '0', 10);
+            let currentVal = parseInt(mInput.value || '0', 10) || 0;
 
             if (currentVal < stock) {
                 mInput.value = currentVal + 1;
@@ -656,8 +695,11 @@ if($cq){
                             let input = document.getElementById('qty-' + id);
                             if (input) {
                                 input.dataset.stock = stock;
-                                if (stock <= 0 && parseInt(input.value || 0) > 0) {
-                                    input.value = 0;
+                                let mobileInput = document.getElementById('mqty-' + id);
+                                if (mobileInput) mobileInput.dataset.stock = stock;
+                                if (parseInt(input.value || '0', 10) > stock) {
+                                    input.value = stock;
+                                    if (mobileInput) mobileInput.value = stock;
                                 }
                             }
                         }
