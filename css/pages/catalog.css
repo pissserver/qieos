@@ -263,7 +263,8 @@
 }
 
 .qty-mini-input {
-    width: 28px;
+    width: 44px;
+    min-width: 44px;
     text-align: center;
     background: transparent;
     border: none;
@@ -274,6 +275,12 @@
     font-weight: 700;
     height: 32px;
     line-height: 32px;
+}
+
+.qty-mini-input:focus,
+.mobile-qty-val:focus {
+    outline: 2px solid #fbbf24;
+    outline-offset: -2px;
 }
 
 .btn-add {
@@ -559,7 +566,8 @@
     }
 
     .mobile-qty-val {
-        width: 20px;
+        width: 36px;
+        min-width: 36px;
         text-align: center;
         background: transparent;
         border: none;

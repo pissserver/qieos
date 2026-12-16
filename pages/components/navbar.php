@@ -852,6 +852,10 @@ if (!defined('BASE_URL')) {
 
         if (input) {
             input.value = 0;
+            let mobileInput = document.getElementById('mqty-' + id);
+            if (mobileInput) {
+                mobileInput.value = 0;
+            }
         }
 
         QToast('Ditambahkan', name+' masuk keranjang', 'success');
