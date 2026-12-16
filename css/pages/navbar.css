@@ -2878,8 +2878,8 @@ PREMIUM NAVBAR V3
     padding: 0;
     border: 0;
     border-radius: 8px;
-    background: transparent;
-    color: #94a3b8;
+    background: #fff1f2;
+    color: #e11d48;
     font-size: 11px;
     cursor: pointer;
     transition: color .18s ease, background .18s ease;
@@ -3020,5 +3020,76 @@ PREMIUM NAVBAR V3
     #cartModal .remove-btn {
         width: 24px;
         height: 24px;
+    }
+}
+
+.cart-sheet-handle {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    #cartModal .modal-dialog {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 50%;
+        width: 100%;
+        max-width: 760px;
+        height: auto;
+        min-height: 0;
+        align-items: stretch;
+        margin: 0;
+        transform: translate(-50%, 100%);
+        transition: transform .28s cubic-bezier(.2, .75, .25, 1);
+    }
+
+    #cartModal.show .modal-dialog {
+        transform: translate(-50%, 0);
+    }
+
+    #cartModal .modal-content {
+        max-height: calc(100vh - env(safe-area-inset-top) - 8px);
+        max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+        border: 1px solid rgba(99, 102, 241, .14);
+        border-bottom: 0;
+        border-radius: 20px 20px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    #cartModal .cart-modal-header {
+        flex: 0 0 auto;
+        padding-top: 24px;
+        border-radius: 20px 20px 0 0;
+    }
+
+    #cartModal .cart-modal-title {
+        font-size: 1rem;
+    }
+
+    #cartModal .cart-sheet-handle {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, .42);
+        transform: translateX(-50%);
+    }
+
+    #cartModal .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #cartModal .cart-footer {
+        flex: 0 0 auto;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 0;
     }
 }
