@@ -2,6 +2,127 @@
    COMPACT PREMIUM PRODUCT CARD
    ==================================== */
 
+.catalog-cart-nav {
+    position: fixed;
+    z-index: 1040;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(15, 23, 42, .96);
+    border-top: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 -8px 24px rgba(2, 6, 23, .2);
+    backdrop-filter: blur(12px);
+}
+
+.catalog-page {
+    padding-bottom: 0;
+}
+
+@media (max-width: 1199.98px) {
+    .catalog-page {
+        padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    }
+
+    body.catalog-keyboard-open .catalog-cart-nav {
+        display: none !important;
+    }
+
+    body.catalog-keyboard-open .catalog-page {
+        padding-bottom: 0;
+    }
+}
+
+.catalog-cart-nav-button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 720px;
+    min-height: 52px;
+    padding: 7px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.catalog-cart-nav-button:focus-visible {
+    outline: 3px solid #c4b5fd;
+    outline-offset: 3px;
+}
+
+.catalog-cart-nav-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .16);
+    font-size: 18px;
+}
+
+.catalog-cart-nav-icon .cart-badge {
+    top: -6px;
+    right: -8px;
+}
+
+.catalog-cart-nav-label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.catalog-cart-nav-label strong {
+    font-size: 14px;
+}
+
+.catalog-cart-nav-label small {
+    color: rgba(255, 255, 255, .8);
+    font-size: 12px;
+}
+
+.catalog-cart-nav-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 480px) {
+    .catalog-cart-nav {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .catalog-cart-nav-button {
+        min-height: 48px;
+    }
+
+    .catalog-cart-nav-action {
+        font-size: 0;
+    }
+
+    .catalog-cart-nav-action i {
+        font-size: 14px;
+    }
+}
+
+@media (min-width: 1200px) {
+    .catalog-cart-nav {
+        display: none;
+    }
+}
+
 /* GRID */
 .product-grid {
     display: grid;

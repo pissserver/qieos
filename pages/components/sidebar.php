@@ -117,21 +117,33 @@
 
     <!-- Mobile User Profile Block -->
     <div class="mobile-user-card d-lg-none mx-3 mt-3">
-        <div class="d-flex align-items-center gap-3">
+        <div class="mobile-user-summary">
             <img
                 src="<?php echo $user['photo'] ? BASE_URL . '/assets/img/uploads/' . $user['photo'] : BASE_URL . '/assets/img/default-avatar.jpg'; ?>"
-                class="rounded-circle"
-                style="width: 38px; height: 38px; object-fit: cover;"
-                alt="User" />
-            <div class="overflow-hidden">
-                <h6 class="mb-0 text-white text-truncate" style="font-size: 13px; font-weight: 700;">
+                class="mobile-user-avatar"
+                alt="Foto profil" />
+            <div class="mobile-user-info">
+                <h6>
                     <?php echo $user['fullname'] != '' ? $user['fullname'] : $_SESSION['username']; ?>
                 </h6>
-                <small class="text-secondary" style="font-size: 11px;">
-                    <?php echo ucwords(strtolower($user['role'])); ?>
-                </small>
+                <small><?php echo ucwords(strtolower($user['role'])); ?></small>
             </div>
+            <a href="<?php echo BASE_URL; ?>/pages/profile/profile.php" class="mobile-profile-link" aria-label="Buka profil">
+                <i class="fas fa-user-pen" aria-hidden="true"></i>
+                <span>Profil</span>
+            </a>
         </div>
+
+        <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+        <div class="mobile-omzet-card">
+            <span class="mobile-omzet-icon"><i class="fas fa-coins" aria-hidden="true"></i></span>
+            <span class="mobile-omzet-copy">
+                <small>Omzet Hari Ini</small>
+                <strong>Rp <span id="omzet-today-mobile" class="omzet-today-value">0</span></strong>
+            </span>
+        </div>
+        <?php } ?>
+
         <a href="<?php echo BASE_URL; ?>/sessions/logout.php" class="btn btn-sm btn-danger w-100 mt-2 py-1" style="background: #ef4444; border: none; font-size: 12px; font-weight: 600;">
             <i class="fas fa-sign-out-alt me-1"></i> Logout
         </a>

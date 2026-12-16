@@ -996,12 +996,6 @@
         display: none !important;
     }
 
-    /* Sembunyikan marquee notifikasi stok di mobile agar tidak
-       menutupi area chat */
-    #chatPage .stock-alert{
-        display: none !important;
-    }
-
     /* main.content mengisi sisa layar dan chat memakan penuh */
     #chatPage main.content{
         display: flex;

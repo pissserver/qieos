@@ -52,8 +52,83 @@ if($cq){
 <body>
     <?php include '../components/sidebar.php'; ?>
 
-    <main class="content">
+    <main class="content catalog-page">
+        <?php $catalogCartEnabled = true; ?>
         <?php include '../components/navbar.php'; ?>
+
+        <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+        <div class="modal fade" id="cartModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header cart-modal-header">
+                        <h5 class="mb-0 cart-modal-title"><i class="fas fa-shopping-cart"></i> Keranjang</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="cart-customer" id="cartCustomerBox">
+                            <div class="cc-glow"></div>
+                            <div class="cc-head">
+                                <span class="cc-icon"><i class="fas fa-user"></i></span>
+                                <div class="cc-head-text">
+                                    <div class="cc-title">Nama Customer</div>
+                                    <div class="cc-sub">Opsional &mdash; kosongkan untuk pesanan tanpa nama</div>
+                                </div>
+                            </div>
+                            <div class="cc-body">
+                                <select id="cartCustomerSelect" class="cc-select" aria-label="Pilih customer">
+                                    <option value=""></option>
+                                </select>
+                            </div>
+                            <div class="cc-selected" id="cartCustomerSelected" style="display:none;">
+                                <span class="cc-sel-avatar"><i class="fas fa-user-check"></i></span>
+                                <div class="cc-sel-text">
+                                    <div class="cc-sel-name" id="cartCustomerName">&mdash;</div>
+                                    <div class="cc-sel-phone" id="cartCustomerPhone"></div>
+                                </div>
+                            </div>
+                            <div class="cc-hint" id="cartCustomerEmpty">
+                                <i class="fas fa-circle-info"></i>
+                                Belum ada customer terdaftar.
+                                <a href="<?php echo BASE_URL; ?>/pages/master/master-customer.php" target="_blank" rel="noopener">Tambah di Master Customer</a>
+                            </div>
+                        </div>
+
+                        <div id="cart-items" class="cart-container"></div>
+                    </div>
+
+                    <div class="modal-footer cart-footer">
+                        <div class="cart-total-box">
+                            <div class="total-label">
+                                <i class="fas fa-receipt me-1"></i> Total keseluruhan:
+                            </div>
+                            <div class="total-value">
+                                <i class="fas fa-money-bill-wave"></i>&nbsp;
+                                Rp <span id="cart-total">0</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-checkout" onclick="checkout()">
+                            Pesan <i class="fas fa-shopping-bag ms-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <nav class="catalog-cart-nav" aria-label="Navigasi keranjang">
+            <button type="button" class="catalog-cart-nav-button" data-bs-toggle="modal" data-bs-target="#cartModal">
+                <span class="catalog-cart-nav-icon">
+                    <i class="fas fa-shopping-cart" aria-hidden="true"></i>
+                    <span id="cart-count" class="cart-badge d-none" aria-live="polite">0</span>
+                </span>
+                <span class="catalog-cart-nav-label">
+                    <strong>Keranjang</strong>
+                    <small>Rp <span id="catalog-cart-total">0</span></small>
+                </span>
+                <span class="catalog-cart-nav-action">Lihat keranjang <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+            </button>
+        </nav>
+        <?php } ?>
 
         <?php $catDefs = [
             ['all',        '📦', 'Semua Kategori'],
@@ -742,6 +817,76 @@ if($cq){
             },400);
         })();
 
+    </script>
+
+    <script>
+        (function() {
+            var editableSelector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable="true"]';
+            var viewport = window.visualViewport;
+            var visibilityTimer = null;
+            var normalViewportHeight = viewport ? viewport.height : window.innerHeight;
+            var keyboardWasVisible = false;
+
+            function hasEditableFocus() {
+                return document.activeElement.matches(editableSelector);
+            }
+
+            function keepCartNavHidden() {
+                window.clearTimeout(visibilityTimer);
+                visibilityTimer = null;
+                document.body.classList.add('catalog-keyboard-open');
+            }
+
+            function scheduleVisibilityCheck() {
+                window.clearTimeout(visibilityTimer);
+                visibilityTimer = window.setTimeout(updateCartNavVisibility, 50);
+            }
+
+            function updateCartNavVisibility() {
+                if (!window.matchMedia('(max-width: 1199.98px)').matches) {
+                    document.body.classList.remove('catalog-keyboard-open');
+                    keyboardWasVisible = false;
+                    return;
+                }
+
+                var keyboardOpen = viewport && normalViewportHeight - viewport.height > 80;
+                if (keyboardOpen) keyboardWasVisible = true;
+
+                if (keyboardOpen) {
+                    document.body.classList.add('catalog-keyboard-open');
+                    scheduleVisibilityCheck();
+                    return;
+                }
+
+                if (hasEditableFocus() && !keyboardWasVisible) {
+                    keepCartNavHidden();
+                    return;
+                }
+
+                window.clearTimeout(visibilityTimer);
+                visibilityTimer = null;
+                document.body.classList.remove('catalog-keyboard-open');
+                keyboardWasVisible = false;
+                normalViewportHeight = viewport ? viewport.height : window.innerHeight;
+            }
+
+            document.addEventListener('focusin', function(event) {
+                if (event.target.matches(editableSelector) && window.matchMedia('(max-width: 1199.98px)').matches) {
+                    keepCartNavHidden();
+                }
+            });
+
+            document.addEventListener('focusout', function(event) {
+                if (!event.target.matches(editableSelector)) return;
+                window.setTimeout(updateCartNavVisibility, 0);
+            });
+
+            if (viewport) {
+                viewport.addEventListener('resize', updateCartNavVisibility);
+                viewport.addEventListener('scroll', updateCartNavVisibility);
+            }
+            window.addEventListener('resize', updateCartNavVisibility);
+        })();
     </script>
 
 </body>
