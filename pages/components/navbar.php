@@ -724,20 +724,13 @@ if (!defined('BASE_URL')) {
     }
 
     function addToCart(btn, id, name, price, category){
-
-        let qty = 1;
-        let input = null;
-        let isAdditional = category.toLowerCase() === 'additional';
+        let input = document.getElementById('qty-' + id);
+        let qty = parseInt(input ? input.value || '0' : '0', 10) || 0;
         let isCombo = category.toLowerCase() === 'racikan';
 
-        if (!isAdditional) {
-            input = document.getElementById('qty-' + id);
-            qty = parseInt(input.value || 0);
-
-            if(qty <= 0){
-                QToast('Tambahkan qty produk terlebih dahulu!', '', 'warning');
-                return;
-            }
+        if (qty <= 0) {
+            QToast('Tambahkan qty produk terlebih dahulu!', '', 'warning');
+            return;
         }
 
         let imgEl = btn.closest('.product-item')
@@ -747,12 +740,9 @@ if (!defined('BASE_URL')) {
         let existing = cart.find(item => item.id == id);
 
         if(existing){
-            if (!isAdditional) {
-                existing.qty += qty;
-            } else {
-                QToast(name + ' sudah ditambahkan!', '', 'warning');
-                return;
-            }
+            existing.qty = category.toLowerCase() === 'additional'
+                ? Math.min(9999, Number(existing.qty) + qty)
+                : existing.qty + qty;
         } else {
             cart.push({
                 id,
@@ -871,15 +861,9 @@ if (!defined('BASE_URL')) {
 
                     <!-- CENTER -->
                     <div class="cart-qty">
-                        ${
-                            item.category.toLowerCase() !== 'additional'
-                            ? `
-                                <button onclick="changeQty(${index}, -1)">-</button>
-                                <span>${item.qty}</span>
-                                <button onclick="changeQty(${index}, 1)">+</button>
-                            `
-                            : ''
-                        }
+                        <button type="button" aria-label="Kurangi jumlah item" onclick="changeQty(${index}, -1)">-</button>
+                        <span>${item.qty}</span>
+                        <button type="button" aria-label="Tambah jumlah item" onclick="changeQty(${index}, 1)">+</button>
                     </div>
 
                     <!-- RIGHT -->
@@ -910,7 +894,10 @@ if (!defined('BASE_URL')) {
     }
 
     function changeQty(index, change) {
-        cart[index].qty += change;
+        const isAdditional = cart[index].category.toLowerCase() === 'additional';
+        cart[index].qty = isAdditional
+            ? Math.min(9999, cart[index].qty + change)
+            : cart[index].qty + change;
 
         if (cart[index].qty <= 0) {
             cart.splice(index, 1);
