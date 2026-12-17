@@ -101,6 +101,10 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                 <div class="cc-head-text">
                                     <div class="cc-title">Nama Customer</div>
                                     <div class="cc-sub">Opsional &mdash; kosongkan untuk pesanan tanpa nama</div>
+                                    <button type="button" class="catalog-product-recipe-button" id="catalogProductRecipeButton" hidden onclick="showCatalogProductRecipe()">
+                                        <i class="fas fa-layer-group" aria-hidden="true"></i>
+                                        Lihat bahan racikan
+                                    </button>
                                 </div>
                             </div>
                             <div class="cc-body">
@@ -332,6 +336,8 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                     data-id="<?php echo $row['id']; ?>"
                     data-category="<?php echo $row['category']; ?>"
                     data-price="<?php echo $row['sell_price']; ?>"
+                    data-stock="<?php echo $tracksStock ? (int)$row['stock'] : 9999; ?>"
+                    data-stock-tracked="<?php echo $tracksStock ? 'true' : 'false'; ?>"
                     data-star="<?php echo isset($row['starred']) ? $row['starred'] : 0; ?>">
 
                     <div class="product-card">
@@ -361,29 +367,38 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                 Rp <?php echo number_format($row['sell_price'],0,',','.'); ?>
                             </div>
 
-                            <!-- MOBILE: Glass name overlay on image -->
-                            <div class="card-name-wrap">
-                                <div class="card-name-glass">
-                                    <span class="card-name-text"><?php echo ucwords(strtolower($row['name'])); ?></span>
-                                    <?php if(!$isCombo): ?>
-                                    <button
-                                        class="card-name-star <?= $row['starred'] ? 'active' : '' ?>"
-                                        onclick="event.stopPropagation();toggleStar(<?= $row['id'] ?>,this)">
-                                        <i class="<?= $row['starred'] ? 'fas' : 'far' ?> fa-star"></i>
-                                    </button>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-
                             <?php if(!$isCombo): ?>
                             <!-- DESKTOP: star on image -->
                             <button
+                                type="button"
                                 class="star-btn <?= $row['starred'] ? 'active' : '' ?>"
+                                aria-label="<?= $row['starred'] ? 'Hapus dari favorit' : 'Tambahkan ke favorit'; ?>"
                                 onclick="toggleStar(<?= $row['id'] ?>,this)">
                                 <i class="<?= $row['starred'] ? 'fas' : 'far' ?> fa-star"></i>
                             </button>
                             <?php endif; ?>
 
+                        </div>
+
+                        <div class="card-name-wrap">
+                            <div class="card-name-glass">
+                                <div class="card-name-info">
+                                    <span class="card-name-text"><?php echo ucwords(strtolower($row['name'])); ?></span>
+                                    <span class="mobile-cat-pill" title="<?php echo htmlspecialchars(ucfirst($row['category']), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <i class="fas fa-tag" aria-hidden="true"></i>
+                                        <?php echo ucfirst($row['category']); ?>
+                                    </span>
+                                </div>
+                                <?php if(!$isCombo): ?>
+                                <button
+                                    type="button"
+                                    class="card-name-star <?= $row['starred'] ? 'active' : '' ?>"
+                                    aria-label="<?= $row['starred'] ? 'Hapus dari favorit' : 'Tambahkan ke favorit'; ?>"
+                                    onclick="event.stopPropagation();toggleStar(<?= $row['id'] ?>,this)">
+                                    <i class="<?= $row['starred'] ? 'fas' : 'far' ?> fa-star"></i>
+                                </button>
+                                <?php endif; ?>
+                            </div>
                         </div>
 
                         <div class="product-content">
@@ -478,11 +493,6 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
 
                         <!-- MOBILE: Action bar below card -->
                         <div class="mobile-action">
-                            <div class="mobile-cat-pill">
-                                <i class="fas fa-tag"></i>
-                                <?php echo ucfirst($row['category']); ?>
-                            </div>
-
                             <div class="mobile-act-row">
                                 <?php if($catName !== 'additional'): ?>
                                     <div class="mobile-qty<?= $outOfStock ? ' is-disabled' : ''; ?>" data-stock-control="<?= $tracksStock ? 'true' : 'false'; ?>">
@@ -514,6 +524,13 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             </div>
                         </div>
 
+                        <button
+                            type="button"
+                            class="catalog-product-trigger"
+                            aria-label="Lihat detail <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                            onclick="openCatalogProductDetail(this.closest('.product-item'))">
+                        </button>
+
                     </div>
 
                 </div>
@@ -536,9 +553,62 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         </div>
     </main>
 
+    <div class="modal fade catalog-product-modal" id="catalogProductDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="catalogProductDetailTitle">
+        <div class="modal-dialog catalog-product-dialog">
+            <div class="modal-content catalog-product-content">
+                <div class="catalog-product-hero">
+                    <span class="catalog-product-handle" aria-hidden="true"></span>
+                    <img id="catalogProductDetailImage" class="catalog-product-image" alt="" hidden>
+                    <div id="catalogProductDetailPlaceholder" class="catalog-product-placeholder" aria-hidden="true" hidden></div>
+                    <button type="button" class="catalog-product-close" data-bs-dismiss="modal" aria-label="Tutup detail produk">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" id="catalogProductDetailFavorite" class="catalog-product-favorite" aria-label="Tambahkan ke favorit" onclick="toggleCatalogProductDetailFavorite()" hidden>
+                        <i class="far fa-star" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="catalog-product-body">
+                    <div class="catalog-product-heading">
+                        <div class="catalog-product-title-group">
+                            <h2 id="catalogProductDetailTitle"></h2>
+                            <span class="catalog-product-category">
+                                <i class="fas fa-tag" aria-hidden="true"></i>
+                                <span id="catalogProductDetailCategory"></span>
+                            </span>
+                        </div>
+                        <span id="catalogProductDetailStock" class="catalog-product-stock" role="status"></span>
+                    </div>
+                </div>
+                <div class="catalog-product-footer">
+                    <div class="catalog-product-purchase-row">
+                        <div class="catalog-product-price">
+                            <span>Harga</span>
+                            <strong id="catalogProductDetailPrice"></strong>
+                        </div>
+                        <div class="catalog-product-quantity" id="catalogProductQuantity">
+                            <button type="button" id="catalogProductQtyDecrease" aria-label="Kurangi jumlah produk" onclick="adjustCatalogProductDetailQty(-1)">
+                                <i class="fas fa-minus" aria-hidden="true"></i>
+                            </button>
+                            <input type="text" id="catalogProductDetailQty" value="0" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Jumlah produk" oninput="syncCatalogProductDetailQty(this)" onblur="normalizeCatalogProductDetailQty(this)">
+                            <button type="button" id="catalogProductQtyIncrease" aria-label="Tambah jumlah produk" onclick="adjustCatalogProductDetailQty(1)">
+                                <i class="fas fa-plus" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" id="catalogProductDetailAdd" class="catalog-product-add" onclick="addCatalogProductDetailToCart()">
+                        <i class="fas fa-cart-plus" aria-hidden="true"></i>
+                        <span>Tambah ke Keranjang</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <?php include '../../script/footscript.php'; ?>
 
     <script>
+        let activeCatalogProductCard = null;
+
         function toggleStar(id,btn){
 
             fetch(
@@ -554,29 +624,21 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             .then(res=>res.json())
             .then(data=>{
 
-                let icon = btn.querySelector('i');
-
                 let card = btn.closest('.product-item');
+                let isStarred = Number(data.starred) === 1;
 
-                if(data.starred){
+                card.dataset.star = isStarred ? '1' : '0';
+                card.querySelectorAll('.card-name-star, .star-btn').forEach(starButton => {
+                    starButton.classList.toggle('active', isStarred);
+                    starButton.setAttribute('aria-label', isStarred ? 'Hapus dari favorit' : 'Tambahkan ke favorit');
 
-                    btn.classList.add('active');
-
-                    icon.classList.remove('far');
-                    icon.classList.add('fas');
-
-                    card.dataset.star = 1;
-
-                }else{
-
-                    btn.classList.remove('active');
-
-                    icon.classList.remove('fas');
-                    icon.classList.add('far');
-
-                    card.dataset.star = 0;
-
-                }
+                    let icon = starButton.querySelector('i');
+                    if (icon) {
+                        icon.classList.toggle('fas', isStarred);
+                        icon.classList.toggle('far', !isStarred);
+                    }
+                });
+                syncCatalogProductDetailFavorite(card, isStarred);
 
                 // LANGSUNG PINDAH KE POSISI BARU
                 reorderProducts();
@@ -631,6 +693,181 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 if (mInput) mInput.value = '0';
             }
         }
+
+        function openCatalogProductDetail(card) {
+            if (!card || !window.matchMedia('(max-width: 1199.98px)').matches) return;
+
+            const modalElement = document.getElementById('catalogProductDetailModal');
+            if (!modalElement) {
+                console.error('Modal detail produk tidak ditemukan.');
+                return;
+            }
+            if (typeof bootstrap === 'undefined') {
+                console.error('Bootstrap Modal belum tersedia untuk detail produk.');
+                return;
+            }
+
+            activeCatalogProductCard = card;
+            const id = card.dataset.id;
+            const category = card.dataset.category || '';
+            const isAdditional = category.toLowerCase() === 'additional';
+            const stockTracked = card.dataset.stockTracked === 'true';
+            const stock = Math.max(0, parseInt(card.dataset.stock || '0', 10) || 0);
+            const nameElement = card.querySelector('.product-title');
+            const name = nameElement ? nameElement.textContent.trim() : card.dataset.name;
+            const price = Number(card.dataset.price) || 0;
+            const imageElement = card.querySelector('.product-img');
+            const detailImage = document.getElementById('catalogProductDetailImage');
+            const detailPlaceholder = document.getElementById('catalogProductDetailPlaceholder');
+            const detailQuantity = document.getElementById('catalogProductDetailQty');
+            const savedQuantity = document.getElementById('mqty-' + id) || document.getElementById('qty-' + id);
+
+            document.getElementById('catalogProductDetailTitle').textContent = name;
+            document.getElementById('catalogProductDetailCategory').textContent = category.charAt(0).toUpperCase() + category.slice(1);
+            document.getElementById('catalogProductDetailPrice').textContent = 'Rp ' + price.toLocaleString('id-ID');
+            syncCatalogProductDetailFavorite(card, card.dataset.star === '1');
+
+            if (imageElement && imageElement.tagName === 'IMG') {
+                detailImage.src = imageElement.src;
+                detailImage.alt = name;
+                detailImage.hidden = false;
+                detailPlaceholder.hidden = true;
+            } else {
+                detailImage.removeAttribute('src');
+                detailImage.alt = '';
+                detailImage.hidden = true;
+                detailPlaceholder.textContent = imageElement ? imageElement.textContent.trim() : '';
+                detailPlaceholder.hidden = false;
+            }
+
+            document.getElementById('catalogProductQuantity').hidden = isAdditional;
+            document.getElementById('catalogProductRecipeButton').hidden = category.toLowerCase() !== 'racikan';
+            detailQuantity.dataset.stock = isAdditional ? '0' : String(stockTracked ? stock : 9999);
+            detailQuantity.value = savedQuantity ? (savedQuantity.value || '0') : '0';
+            syncCatalogProductDetailStock(card, stock);
+
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        }
+
+        function syncCatalogProductDetailFavorite(card, isStarred) {
+            if (activeCatalogProductCard !== card) return;
+            const sheetButton = document.getElementById('catalogProductDetailFavorite');
+            const productButton = card.querySelector('.card-name-star, .star-btn');
+            if (!sheetButton) return;
+            if (!productButton) {
+                sheetButton.hidden = true;
+                return;
+            }
+
+            sheetButton.hidden = false;
+            sheetButton.classList.toggle('active', isStarred);
+            sheetButton.setAttribute('aria-label', isStarred ? 'Hapus dari favorit' : 'Tambahkan ke favorit');
+
+            const icon = sheetButton.querySelector('i');
+            icon.classList.toggle('fas', isStarred);
+            icon.classList.toggle('far', !isStarred);
+        }
+
+        function toggleCatalogProductDetailFavorite() {
+            if (!activeCatalogProductCard) return;
+            const productButton = activeCatalogProductCard.querySelector('.card-name-star, .star-btn');
+            if (productButton) {
+                toggleStar(activeCatalogProductCard.dataset.id, productButton);
+            }
+        }
+
+        function syncCatalogProductDetailQty(input) {
+            if (activeCatalogProductCard) {
+                syncQty(activeCatalogProductCard.dataset.id, input);
+            }
+        }
+
+        function normalizeCatalogProductDetailQty(input) {
+            if (activeCatalogProductCard) {
+                normalizeQty(activeCatalogProductCard.dataset.id, input);
+            }
+        }
+
+        function adjustCatalogProductDetailQty(change) {
+            if (!activeCatalogProductCard) return;
+            const input = document.getElementById('catalogProductDetailQty');
+            const stock = Math.max(0, parseInt(input.dataset.stock || '0', 10) || 0);
+            const current = parseInt(input.value || '0', 10) || 0;
+            input.value = Math.max(0, Math.min(stock, current + change));
+            syncQty(activeCatalogProductCard.dataset.id, input);
+        }
+
+        function addCatalogProductDetailToCart() {
+            if (!activeCatalogProductCard) return;
+            const card = activeCatalogProductCard;
+            const id = card.dataset.id;
+            const category = card.dataset.category || '';
+            const nameElement = card.querySelector('.product-title');
+            const name = nameElement ? nameElement.textContent.trim() : card.dataset.name;
+            const quantity = document.getElementById('catalogProductDetailQty');
+            const addButton = card.querySelector('.btn-add');
+
+            if (card.dataset.stockTracked === 'true' && parseInt(card.dataset.stock || '0', 10) <= 0) {
+                QToast('Stok habis', 'Produk ini tidak dapat ditambahkan.', 'warning');
+                return;
+            }
+
+            if (!addButton) {
+                QToast('Gagal menambahkan produk', 'Tombol keranjang tidak ditemukan.', 'error');
+                return;
+            }
+
+            if (category.toLowerCase() !== 'additional') {
+                syncQty(id, quantity);
+                if ((parseInt(quantity.value || '0', 10) || 0) <= 0) {
+                    QToast('Tambahkan qty produk terlebih dahulu!', '', 'warning');
+                    return;
+                }
+            }
+
+            addToCart(addButton, id, name, card.dataset.price, category);
+
+            if (category.toLowerCase() !== 'additional') {
+                quantity.value = '0';
+                syncQty(id, quantity);
+            }
+        }
+
+        function showCatalogProductRecipe() {
+            if (!activeCatalogProductCard) return;
+            const id = activeCatalogProductCard.dataset.id;
+            showComboDetail(id, catalogComboQty(id));
+        }
+
+        function syncCatalogProductDetailStock(card, stock) {
+            if (activeCatalogProductCard !== card) return;
+
+            const stockTracked = card.dataset.stockTracked === 'true';
+            const outOfStock = stockTracked && stock <= 0;
+            const detailStock = document.getElementById('catalogProductDetailStock');
+            const detailQuantity = document.getElementById('catalogProductDetailQty');
+            const addButton = document.getElementById('catalogProductDetailAdd');
+            const label = addButton.querySelector('span');
+
+            detailStock.textContent = stockTracked ? (stock + ' Stok') : 'Tanpa Stok';
+            detailStock.classList.toggle('is-out-of-stock', outOfStock);
+            detailQuantity.dataset.stock = stockTracked ? String(stock) : '9999';
+            if (stockTracked && (parseInt(detailQuantity.value || '0', 10) || 0) > stock) {
+                detailQuantity.value = String(stock);
+                syncQty(card.dataset.id, detailQuantity);
+            }
+
+            detailQuantity.disabled = outOfStock;
+            document.getElementById('catalogProductQtyDecrease').disabled = outOfStock;
+            document.getElementById('catalogProductQtyIncrease').disabled = outOfStock;
+            addButton.disabled = outOfStock;
+            addButton.classList.toggle('is-disabled', outOfStock);
+            label.textContent = outOfStock ? 'Stok Habis' : 'Tambah ke Keranjang';
+        }
+
+        document.getElementById('catalogProductDetailModal').addEventListener('hidden.bs.modal', function() {
+            activeCatalogProductCard = null;
+        });
 
         function increaseQtyMobile(id) {
             let mInput = document.getElementById('mqty-' + id);
@@ -891,6 +1128,8 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                     if (mobileInput) mobileInput.value = stock;
                                 }
                             }
+                            card.dataset.stock = String(stock);
+                            syncCatalogProductDetailStock(card, stock);
                         }
 
                     });
@@ -1396,18 +1635,19 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         function payCatalogWaitingOrder(orderId, code) {
             if (catalogPaymentInProgress) return;
             catalogPaymentInProgress = true;
+            const receiptWindowName = 'qieosReceipt_' + Number(orderId);
             let receiptWindow = null;
+            let receiptNavigated = false;
             QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + code + ' akan ditandai sebagai lunas.', {
                 confirmText: 'Bayar',
                 icon: 'fa-money-bill-wave',
                 confirmClass: 'q-confirm-btn-success',
                 iconClass: 'q-confirm-icon-success',
                 onConfirm: function() {
-                    receiptWindow = window.open('about:blank', '_blank');
+                    receiptWindow = window.open('about:blank', receiptWindowName);
                     if (receiptWindow) {
                         receiptWindow.document.write('<!doctype html><html><head><title>Menyiapkan struk</title></head><body style="font:16px sans-serif;padding:24px;color:#334155">Menyiapkan struk...</body></html>');
                         receiptWindow.document.close();
-                        window.focus();
                     }
                 }
             }).then(confirmed => {
@@ -1428,7 +1668,17 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                     .then(data => {
                         if (data.status !== 'success') throw new Error(data.message || 'Pembayaran gagal.');
                         QToast('Berhasil!', 'Pesanan ' + code + ' telah terbayar.', 'success');
-                        const receiptUrl = BASE_URL + '/pages/receipt.php?id=' + encodeURIComponent(orderId);
+                        const receiptUrl = new URL('../receipt.php?id=' + encodeURIComponent(orderId), window.location.href).href;
+                        const receiptTarget = window.open(receiptUrl, receiptWindowName);
+                        if (receiptTarget && !receiptTarget.closed) {
+                            receiptWindow = receiptTarget;
+                            receiptWindow.focus();
+                            receiptNavigated = true;
+                        } else if (receiptWindow && !receiptWindow.closed) {
+                            receiptWindow.location.replace(receiptUrl);
+                            receiptWindow.focus();
+                            receiptNavigated = true;
+                        }
 
                         catalogWaitingOrders = catalogWaitingOrders.filter(order => Number(order.id) !== Number(orderId));
                         catalogWaitingHasLoaded = true;
@@ -1441,15 +1691,9 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         if (typeof syncStock === 'function') syncStock();
                         if (typeof notifyOrderCreated === 'function') notifyOrderCreated(orderId);
                         catalogPaymentInProgress = false;
-                        window.setTimeout(function() {
-                            if (receiptWindow && !receiptWindow.closed) {
-                                receiptWindow.location.href = receiptUrl;
-                                receiptWindow.focus();
-                            }
-                        }, 350);
                     });
             }).catch(error => {
-                if (receiptWindow && !receiptWindow.closed) receiptWindow.close();
+                if (!receiptNavigated && receiptWindow && !receiptWindow.closed) receiptWindow.close();
                 catalogPaymentInProgress = false;
                 QToast('Gagal!', error.message || 'Pembayaran gagal.', 'error');
             });

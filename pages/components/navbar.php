@@ -807,9 +807,6 @@ if (!defined('BASE_URL')) {
 
                 <h5>Keranjang kosong</h5>
                 <p>Yuk tambahkan produk ke keranjang kamu</p>
-                <a href="${BASE_URL}/pages/sales/catalog.php" class="btn btn-primary mt-2">
-                    Mulai Belanja
-                </a>
             </div>
             `;
 
