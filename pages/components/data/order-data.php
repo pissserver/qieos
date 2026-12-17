@@ -171,13 +171,17 @@ function mpPagerHtml($page, $totalPage, $span)
                     <span class="oc-amount">Rp <?= number_format($row['total']); ?></span>
                 </div>
                 <div class="oc-actions">
+                    <?php if ($row['status_payment'] !== 'waiting'): ?>
                     <button class="btn-soft btn-detail" onclick="showDetail(<?= $row['id']; ?>)">
                         <i class="fas fa-eye"></i> Lihat
                     </button>
+                    <?php endif; ?>
 
-                    <button class="btn-soft btn-edit-cust" onclick="editCustomer(<?= $row['id']; ?>, '<?= htmlspecialchars($row['code']); ?>', <?= $row['customer_id'] ? (int)$row['customer_id'] : 'null'; ?>)">
-                        <i class="fas fa-user-pen"></i> Edit
+                    <?php if ($row['status_payment'] === 'waiting' && in_array($user['role'], ['developer', 'staff kasir'], true)): ?>
+                    <button class="btn-soft btn-edit-cust" onclick="openWaitingOrderEditor(<?= (int) $row['id']; ?>)">
+                        <i class="fas fa-pen-to-square"></i> Edit
                     </button>
+                    <?php endif; ?>
 
                     <?php if ($row['status_payment'] !== 'paid'): ?>
                         <?php if ($user['role'] === 'staff kasir'): ?>

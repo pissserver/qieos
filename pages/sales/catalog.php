@@ -1,29 +1,62 @@
 <?php
 include '../../sessions/session.php';
-$query = mysqli_query($conn,
-            "SELECT p.*, COALESCE(SUM(ss.qty), 0) as stock FROM products p LEFT JOIN sales_stock ss ON p.id = ss.product_id
-            WHERE (p.catalog = 'active' OR p.category = 'additional') AND p.deleted_at IS NULL
-            GROUP BY p.id ORDER BY p.starred DESC, p.name ASC"
-        );
+$escapeCatalogHtml = static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
+
+$productQuery = $conn->query("
+    SELECT p.*, COALESCE(stock_totals.stock, 0) AS stock
+    FROM products p
+    LEFT JOIN (
+        SELECT product_id, SUM(qty) AS stock
+        FROM sales_stock
+        GROUP BY product_id
+    ) stock_totals ON stock_totals.product_id = p.id
+    WHERE (p.catalog = 'active' OR p.category = 'additional')
+      AND p.deleted_at IS NULL
+    ORDER BY p.starred DESC, p.name ASC
+");
 
 $items = [];
-if($query){
-    while($row = mysqli_fetch_assoc($query)){
+$catalogLoadFailed = false;
+if ($productQuery) {
+    while ($row = $productQuery->fetch_assoc()) {
         $items[] = $row;
     }
+    $productQuery->free();
+} else {
+    error_log("Gagal memuat produk katalog: " . $conn->error);
+    $catalogLoadFailed = true;
 }
 
 // Gabungkan Racikan / Combine ke katalog (bukan produk fisik: tanpa foto & tanpa stok)
-$cq = mysqli_query($conn,
-    "SELECT c.id, c.name, COALESCE(SUM(ci.price * ci.qty), 0) AS total
-     FROM product_combos c
-     LEFT JOIN product_combo_items ci ON ci.combo_id = c.id
-     WHERE c.deleted_at IS NULL
-     GROUP BY c.id
-     ORDER BY c.id DESC"
-);
-if($cq){
-    while($row = mysqli_fetch_assoc($cq)){
+$comboQuery = $conn->query("
+    SELECT c.id, c.name, COALESCE(SUM(ci.price * ci.qty), 0) AS total,
+           CASE
+               WHEN COUNT(ci.combo_id) > 0 AND SUM(
+                   CASE
+                       WHEN p.id IS NULL OR p.deleted_at IS NOT NULL THEN 1
+                       WHEN COALESCE(LOWER(p.category), '') <> 'additional'
+                            AND COALESCE(ingredient_stock.stock, 0) < GREATEST(COALESCE(ci.qty, 1), 1) THEN 1
+                       ELSE 0
+                   END
+               ) = 0 THEN 1
+               ELSE 0
+           END AS editor_available
+    FROM product_combos c
+    LEFT JOIN product_combo_items ci ON ci.combo_id = c.id
+    LEFT JOIN products p ON p.id = ci.product_id
+    LEFT JOIN (
+        SELECT product_id, SUM(qty) AS stock
+        FROM sales_stock
+        GROUP BY product_id
+    ) ingredient_stock ON ingredient_stock.product_id = ci.product_id
+    WHERE c.deleted_at IS NULL
+    GROUP BY c.id, c.name
+    ORDER BY c.id DESC
+");
+if ($comboQuery) {
+    while ($row = $comboQuery->fetch_assoc()) {
         $items[] = [
             'id'         => 'c' . $row['id'],
             'name'       => $row['name'],
@@ -33,14 +66,26 @@ if($cq){
             'starred'    => 0,
             'stock'      => 0,
             'is_combo'   => true,
+            'editor_available' => (int) $row['editor_available'],
         ];
     }
+    $comboQuery->free();
+} else {
+    error_log("Gagal memuat racikan katalog: " . $conn->error);
+    $catalogLoadFailed = true;
 }
 
 $catalogOrderProducts = [];
 foreach ($items as $item) {
     $itemId = (string) $item['id'];
     $isCombo = !empty($item['is_combo']);
+    if ($isCombo && empty($item['editor_available'])) {
+        continue;
+    }
+    if (!$isCombo && strtolower((string) $item['category']) !== 'additional' && (int) $item['stock'] <= 0) {
+        continue;
+    }
+
     $catalogOrderProducts[] = [
         'id' => $isCombo ? (int) substr($itemId, 1) : (int) $itemId,
         'type' => $isCombo ? 'combo' : 'product',
@@ -53,11 +98,17 @@ foreach ($items as $item) {
 $catalogCustomers = [];
 $catalogCustomerLoadFailed = false;
 if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
-    $customerQuery = $conn->query("SELECT id, name FROM customers WHERE deleted_at IS NULL ORDER BY name ASC");
+    $customerQuery = $conn->query("
+        SELECT id, name
+        FROM customers
+        WHERE deleted_at IS NULL
+        ORDER BY name ASC
+    ");
     if ($customerQuery) {
         while ($customer = $customerQuery->fetch_assoc()) {
             $catalogCustomers[] = $customer;
         }
+        $customerQuery->free();
     } else {
         error_log("Gagal memuat customer untuk editor katalog: " . $conn->error);
         $catalogCustomerLoadFailed = true;
@@ -289,7 +340,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             type="text"
                             id="search"
                             placeholder="Cari produk..."
-                            onkeyup="applyFilters()">
+                            oninput="scheduleCatalogFilters()">
                     </div>
 
                     <div class="ch-sort">
@@ -325,17 +376,30 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 <?php endforeach; ?>
             </div>
 
+            <?php if ($catalogLoadFailed): ?>
+                <div class="alert alert-warning" role="alert">
+                    Sebagian data katalog gagal dimuat. Muat ulang halaman untuk mencoba kembali.
+                </div>
+            <?php endif; ?>
+
             <div id="product-list" class="product-grid">
 
-                <?php $index = 0; $isCombo = false; $catName = ''; ?>
-                <?php foreach($items as $row): $isCombo = !empty($row['is_combo']); $catName = strtolower($row['category']); $tracksStock = !$isCombo && $catName !== 'additional'; $outOfStock = $tracksStock && (int)$row['stock'] <= 0; ?>
+                <?php
+                $index = 0;
+                foreach ($items as $row):
+                    $isCombo = !empty($row['is_combo']);
+                    $catName = strtolower((string) $row['category']);
+                    $tracksStock = !$isCombo && $catName !== 'additional';
+                    $outOfStock = $tracksStock && (int) $row['stock'] <= 0;
+                    $photoFile = basename(str_replace('\\', '/', (string) $row['photo']));
+                ?>
 
                 <div class="product-item"
                     data-index="<?php echo $index++; ?>"
-                    data-name="<?php echo strtolower($row['name']); ?>"
-                    data-id="<?php echo $row['id']; ?>"
-                    data-category="<?php echo $row['category']; ?>"
-                    data-price="<?php echo $row['sell_price']; ?>"
+                    data-name="<?= $escapeCatalogHtml(strtolower((string) $row['name'])); ?>"
+                    data-id="<?= $escapeCatalogHtml($row['id']); ?>"
+                    data-category="<?= $escapeCatalogHtml($row['category']); ?>"
+                    data-price="<?= $escapeCatalogHtml($row['sell_price']); ?>"
                     data-stock="<?php echo $tracksStock ? (int)$row['stock'] : 9999; ?>"
                     data-stock-tracked="<?php echo $tracksStock ? 'true' : 'false'; ?>"
                     data-star="<?php echo isset($row['starred']) ? $row['starred'] : 0; ?>">
@@ -345,14 +409,14 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         <div class="product-image-wrap">
 
                             <?php if(!empty($row['photo'])): ?>
-                                <img src="../../assets/img/products/<?php echo $row['photo']; ?>"
-                                    class="product-img" loading="lazy" decoding="async">
+                                <img src="../../assets/img/products/<?= $escapeCatalogHtml($photoFile); ?>"
+                                    class="product-img" alt="<?= $escapeCatalogHtml($row['name']); ?>" loading="lazy" decoding="async">
                             <?php else: ?>
-                                <div class="product-img product-img-empty" aria-hidden="true"><?php echo htmlspecialchars(strtoupper(substr(trim($row['name']), 0, 2)), ENT_QUOTES, 'UTF-8'); ?></div>
+                                <div class="product-img product-img-empty" aria-hidden="true"><?= $escapeCatalogHtml(strtoupper(substr(trim((string) $row['name']), 0, 2))); ?></div>
                             <?php endif; ?>
 
                             <?php if(!$isCombo): ?>
-                            <div class="stock-badge" id="stock-<?php echo $row['id']; ?>">
+                            <div class="stock-badge" id="stock-<?= $escapeCatalogHtml($row['id']); ?>">
                                 <i class="fas fa-cube"></i>
                                 <?php echo $catName !== 'additional' ? $row['stock'] : 'Tanpa' ; ?> Stok
                             </div>
@@ -383,10 +447,10 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         <div class="card-name-wrap">
                             <div class="card-name-glass">
                                 <div class="card-name-info">
-                                    <span class="card-name-text"><?php echo ucwords(strtolower($row['name'])); ?></span>
-                                    <span class="mobile-cat-pill" title="<?php echo htmlspecialchars(ucfirst($row['category']), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <span class="card-name-text"><?= $escapeCatalogHtml(ucwords(strtolower((string) $row['name']))); ?></span>
+                                    <span class="mobile-cat-pill" title="<?= $escapeCatalogHtml(ucfirst((string) $row['category'])); ?>">
                                         <i class="fas fa-tag" aria-hidden="true"></i>
-                                        <?php echo ucfirst($row['category']); ?>
+                                        <?= $escapeCatalogHtml(ucfirst((string) $row['category'])); ?>
                                     </span>
                                 </div>
                                 <?php if(!$isCombo): ?>
@@ -406,14 +470,14 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             <div class="product-meta">
                                 <div class="category-pill">
                                     <i class="fas fa-tag"></i>
-                                    <?php echo ucfirst($row['category']); ?>
+                                    <?= $escapeCatalogHtml(ucfirst((string) $row['category'])); ?>
                                 </div>
 
                                 <?php if($isCombo): ?>
                                 <button
                                     type="button"
                                     class="combo-eye"
-                                    onclick="event.stopPropagation();showComboDetail('<?php echo $row['id']; ?>', catalogComboQty('<?php echo $row['id']; ?>'))"
+                                    onclick="event.stopPropagation();showComboDetail('<?= $escapeCatalogHtml($row['id']); ?>', catalogComboQty('<?= $escapeCatalogHtml($row['id']); ?>'))"
                                     title="Lihat detail racikan"
                                     aria-label="Lihat detail racikan">
                                     <i class="fas fa-eye"></i>
@@ -422,7 +486,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             </div>
 
                             <h4 class="product-title">
-                                <?php echo ucwords(strtolower($row['name'])); ?>
+                                <?= $escapeCatalogHtml(ucwords(strtolower((string) $row['name']))); ?>
                             </h4>
 
                             <p class="product-desc">
@@ -459,7 +523,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                             pattern="[0-9]*"
                                             autocomplete="off"
                                             <?= $outOfStock ? 'disabled' : ''; ?>
-                                            aria-label="Jumlah <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                            aria-label="Jumlah <?= $escapeCatalogHtml($row['name']); ?>"
                                             onfocus="this.select()"
                                             oninput="syncQty('<?php echo $row['id']; ?>', this)"
                                             onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
@@ -476,13 +540,11 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                         class="btn-add<?= $outOfStock ? ' btn-disabled' : ''; ?>"
                                         <?= $tracksStock ? 'data-stock-add="true"' : ''; ?>
                                         <?= $outOfStock ? 'disabled' : ''; ?>
-                                        onclick="addToCart(
-                                            this,
-                                            '<?php echo $row['id']; ?>',
-                                            '<?php echo addslashes($row['name']); ?>',
-                                            '<?php echo $row['sell_price']; ?>',
-                                            '<?php echo $row['category']; ?>'
-                                        )">
+                                        data-cart-add
+                                        data-cart-id="<?= $escapeCatalogHtml($row['id']); ?>"
+                                        data-cart-name="<?= $escapeCatalogHtml($row['name']); ?>"
+                                        data-cart-price="<?= $escapeCatalogHtml($row['sell_price']); ?>"
+                                        data-cart-category="<?= $escapeCatalogHtml($row['category']); ?>">
                                         <i class="fas <?= $outOfStock ? 'fa-ban' : 'fa-cart-plus'; ?>"></i>
                                         <span><?= $outOfStock ? 'Habis' : 'Tambah'; ?></span>
                                     </button>
@@ -503,7 +565,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                             class="mobile-qty-val" data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>"
                                             inputmode="numeric" pattern="[0-9]*" autocomplete="off"
                                             <?= $outOfStock ? 'disabled' : ''; ?>
-                                            aria-label="Jumlah <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                                            aria-label="Jumlah <?= $escapeCatalogHtml($row['name']); ?>"
                                             onfocus="this.select()"
                                             oninput="syncQty('<?php echo $row['id']; ?>', this)"
                                             onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
@@ -516,7 +578,11 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                     <button type="button" class="mobile-add-btn<?= $outOfStock ? ' mobile-add-disabled' : ''; ?>"
                                         <?= $tracksStock ? 'data-stock-add="true"' : ''; ?>
                                         <?= $outOfStock ? 'disabled' : ''; ?>
-                                        onclick="addToCartMobile(this,'<?php echo $row['id']; ?>','<?php echo addslashes($row['name']); ?>','<?php echo $row['sell_price']; ?>','<?php echo $row['category']; ?>')">
+                                        data-cart-add
+                                        data-cart-id="<?= $escapeCatalogHtml($row['id']); ?>"
+                                        data-cart-name="<?= $escapeCatalogHtml($row['name']); ?>"
+                                        data-cart-price="<?= $escapeCatalogHtml($row['sell_price']); ?>"
+                                        data-cart-category="<?= $escapeCatalogHtml($row['category']); ?>">
                                         <i class="fas <?= $outOfStock ? 'fa-ban' : 'fa-cart-plus'; ?>"></i>
                                         <span><?= $outOfStock ? 'Habis' : 'Tambah'; ?></span>
                                     </button>
@@ -527,7 +593,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         <button
                             type="button"
                             class="catalog-product-trigger"
-                            aria-label="Lihat detail <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                            aria-label="Lihat detail <?= $escapeCatalogHtml($row['name']); ?>"
                             onclick="openCatalogProductDetail(this.closest('.product-item'))">
                         </button>
 
@@ -708,9 +774,11 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                     body:'id='+id
                 }
             )
-            .then(res=>res.json())
+            .then(res => {
+                if (!res.ok) throw new Error('Favorit tidak dapat diperbarui.');
+                return res.json();
+            })
             .then(data=>{
-
                 let card = btn.closest('.product-item');
                 let isStarred = Number(data.starred) === 1;
 
@@ -730,7 +798,8 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 // LANGSUNG PINDAH KE POSISI BARU
                 reorderProducts();
 
-            });
+            })
+            .catch(error => QToast('Gagal!', error.message || 'Favorit tidak dapat diperbarui.', 'error'));
 
         }
 
@@ -985,11 +1054,30 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             if (mInput) mInput.value = 0;
         }
 
+        document.addEventListener('click', function(event) {
+            const button = event.target.closest('[data-cart-add]');
+            if (!button) return;
+
+            const { cartId, cartName, cartPrice, cartCategory } = button.dataset;
+            if (button.classList.contains('mobile-add-btn')) {
+                addToCartMobile(button, cartId, cartName, cartPrice, cartCategory);
+            } else {
+                addToCart(button, cartId, cartName, cartPrice, cartCategory);
+            }
+        });
+
         let activeCategory = 'all';
+        let catalogFilterTimer = null;
+
+        function scheduleCatalogFilters() {
+            window.clearTimeout(catalogFilterTimer);
+            catalogFilterTimer = window.setTimeout(applyFilters, 120);
+        }
 
         function setCategory(cat, btn){
             activeCategory = cat;
             document.querySelectorAll('.cat-badge').forEach(b => b.classList.toggle('active', b === btn));
+            window.clearTimeout(catalogFilterTimer);
             applyFilters();
         }
 
@@ -1121,14 +1209,22 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             items.forEach(item => container.appendChild(item));
         }
 
+        let stockSyncInFlight = false;
+
         function syncStock() {
-
             // skip polling saat tab tidak terlihat (hemat baterai & GPU di mobile)
-            if (document.hidden) return;
+            if (document.hidden || stockSyncInFlight) return;
 
-            fetch('../components/data/get-stock.php')
-                .then(res => res.json())
+            stockSyncInFlight = true;
+            fetch('../components/data/get-stock.php', { cache: 'no-store' })
+                .then(response => {
+                    if (!response.ok) throw new Error('Stok katalog tidak dapat dimuat.');
+                    return response.json();
+                })
                 .then(data => {
+                    if (!data || typeof data !== 'object') {
+                        throw new Error('Respons stok katalog tidak valid.');
+                    }
 
                     Object.keys(data).forEach(id => {
 
@@ -1220,7 +1316,10 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         }
 
                     });
-
+                })
+                .catch(error => console.error('Gagal memperbarui stok katalog.', error))
+                .finally(() => {
+                    stockSyncInFlight = false;
                 });
 
         }
@@ -1246,7 +1345,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             var highlightId = params.get('highlight');
             if(!highlightId) return;
 
-            var target = document.querySelector('.product-item[data-id="'+highlightId+'"]');
+            var target = productCardMap.get(highlightId);
             if(!target) return;
 
             setTimeout(function(){
@@ -1276,6 +1375,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         let catalogEditorDirty = false;
         let catalogCustomerSelectSyncing = false;
         let catalogWaitingLastCount = null;
+        let catalogWaitingCountRequest = false;
         let catalogPaymentInProgress = false;
 
         function catalogWaitingEscape(value) {
@@ -1304,8 +1404,9 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         }
 
         function refreshCatalogWaitingCount() {
-            if (!document.getElementById('catalogWaitingBadge')) return;
-            fetch(catalogWaitingCountEndpoint + '?_=' + Date.now())
+            if (!document.getElementById('catalogWaitingBadge') || catalogWaitingCountRequest) return;
+            catalogWaitingCountRequest = true;
+            fetch(catalogWaitingCountEndpoint + '?_=' + Date.now(), { cache: 'no-store' })
                 .then(response => {
                     if (!response.ok) throw new Error('Jumlah pesanan tidak dapat dimuat.');
                     return response.json();
@@ -1314,7 +1415,10 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                     if (data.status !== 'success') throw new Error(data.message || 'Jumlah pesanan tidak dapat dimuat.');
                     updateCatalogWaitingBadge(data.total_waiting);
                 })
-                .catch(error => console.warn('Gagal memperbarui badge pesanan waiting.', error));
+                .catch(error => console.warn('Gagal memperbarui badge pesanan waiting.', error))
+                .finally(() => {
+                    catalogWaitingCountRequest = false;
+                });
         }
 
         function loadCatalogWaitingOrders() {
