@@ -3264,3 +3264,357 @@
         color: #b91c1c;
     }
 }
+
+@media (max-width: 1199.98px) {
+    body.catalog-payment-success-open {
+        overflow: hidden !important;
+    }
+
+    .catalog-payment-success[hidden] {
+        display: none !important;
+    }
+
+    .catalog-payment-success {
+        position: fixed;
+        z-index: 2100;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .22s ease, visibility .22s ease;
+    }
+
+    .catalog-payment-success.is-open {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .catalog-payment-success-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, .52);
+    }
+
+    .catalog-payment-success-panel {
+        position: relative;
+        width: min(100%, 520px);
+        max-height: calc(100vh - env(safe-area-inset-top, 0px) - 8px);
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+        overflow-y: auto;
+        border-radius: 26px 26px 0 0;
+        background: #fff;
+        box-shadow: 0 -18px 56px rgba(15, 23, 42, .2);
+        transform: translateY(100%);
+        transition: transform .46s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-panel {
+        transform: translateY(0);
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-icon {
+        animation: catalog-success-pop .58s .08s cubic-bezier(.2, .9, .25, 1.3) both;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-content h2 {
+        animation: catalog-success-reveal .38s .12s ease-out both;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-content > p {
+        animation: catalog-success-reveal .38s .18s ease-out both;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-details > div {
+        animation: catalog-success-reveal .36s ease-out both;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-details > div:nth-child(1) {
+        animation-delay: .24s;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-details > div:nth-child(2) {
+        animation-delay: .31s;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-details > div:nth-child(3) {
+        animation-delay: .38s;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-total {
+        animation: catalog-success-reveal .4s .44s ease-out both;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-okay {
+        animation: catalog-success-reveal .4s .51s ease-out both;
+    }
+
+    @keyframes catalog-success-pop {
+        0% {
+            opacity: 0;
+            transform: translateY(12px) scale(.72) rotate(-18deg);
+        }
+
+        68% {
+            opacity: 1;
+            transform: translateY(-3px) scale(1.08) rotate(8deg);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1) rotate(0);
+        }
+    }
+
+    @keyframes catalog-success-ring {
+        0% {
+            opacity: .7;
+            transform: scale(.78);
+        }
+
+        100% {
+            opacity: 0;
+            transform: scale(1.42);
+        }
+    }
+
+    @keyframes catalog-success-sparkle {
+        0% {
+            opacity: 0;
+            transform: translate(0, 0) scale(.2) rotate(0);
+        }
+
+        35% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
+            transform: translate(var(--sparkle-x), var(--sparkle-y)) scale(1) rotate(75deg);
+        }
+    }
+
+    @keyframes catalog-success-reveal {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .catalog-payment-success-banner {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        height: 74px;
+        justify-content: center;
+        border-radius: 26px 26px 0 0;
+        background: linear-gradient(125deg, #172033 0%, #293548 72%, #3b352a 100%);
+    }
+
+    .catalog-payment-success-banner::after {
+        position: absolute;
+        right: 18%;
+        bottom: 0;
+        left: 18%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #d6ad59, transparent);
+        content: "";
+    }
+
+    .catalog-payment-success-confetti {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .catalog-payment-success-sparkle {
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+        background: #f2c65e;
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        opacity: 0;
+    }
+
+    .catalog-payment-success-sparkle.sparkle-one {
+        top: 46px;
+        left: calc(50% - 49px);
+        --sparkle-x: -12px;
+        --sparkle-y: -12px;
+        --sparkle-delay: .12s;
+    }
+
+    .catalog-payment-success-sparkle.sparkle-two {
+        top: 54px;
+        left: calc(50% + 42px);
+        --sparkle-x: 13px;
+        --sparkle-y: -9px;
+        --sparkle-delay: .2s;
+    }
+
+    .catalog-payment-success-sparkle.sparkle-three {
+        top: 19px;
+        left: calc(50% - 36px);
+        --sparkle-x: -10px;
+        --sparkle-y: -10px;
+        --sparkle-delay: .28s;
+    }
+
+    .catalog-payment-success-sparkle.sparkle-four {
+        top: 15px;
+        left: calc(50% + 28px);
+        --sparkle-x: 11px;
+        --sparkle-y: -12px;
+        --sparkle-delay: .16s;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-sparkle {
+        animation: catalog-success-sparkle .72s var(--sparkle-delay) ease-out both;
+    }
+
+    .catalog-payment-success-icon {
+        position: absolute;
+        z-index: 3;
+        bottom: -31px;
+        display: grid;
+        width: 64px;
+        height: 64px;
+        place-items: center;
+        border: 4px solid #fff;
+        border-radius: 50%;
+        background: #fff;
+        color: #a87520;
+        font-size: 26px;
+        box-shadow: 0 4px 14px rgba(23, 32, 51, .16);
+    }
+
+    .catalog-payment-success-icon::before {
+        position: absolute;
+        inset: -9px;
+        border: 1px solid rgba(214, 173, 89, .42);
+        border-radius: 50%;
+        content: "";
+        opacity: 0;
+    }
+
+    .catalog-payment-success.is-open .catalog-payment-success-icon::before {
+        animation: catalog-success-ring .78s .08s ease-out both;
+    }
+
+    .catalog-payment-success-content {
+        position: relative;
+        z-index: 1;
+        padding: 43px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .catalog-payment-success-content h2 {
+        margin: 0;
+        color: #172033;
+        font-size: 21px;
+        font-weight: 800;
+        text-align: center;
+    }
+
+    .catalog-payment-success-content > p {
+        margin: 6px 0 20px;
+        color: #718096;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .catalog-payment-success-details {
+        display: grid;
+        gap: 0;
+        padding: 5px 0;
+        border-top: 1px dashed #dbe2eb;
+        border-bottom: 1px dashed #dbe2eb;
+    }
+
+    .catalog-payment-success-details > div,
+    .catalog-payment-success-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 11px 2px;
+    }
+
+    .catalog-payment-success-details span,
+    .catalog-payment-success-total span {
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .catalog-payment-success-details strong {
+        max-width: 65%;
+        color: #263449;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .catalog-payment-success-details .catalog-payment-success-paid {
+        max-width: none;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #047857;
+        font-size: 11px;
+    }
+
+    .catalog-payment-success-total {
+        margin: 12px 0 16px;
+        padding: 13px 14px;
+        border: 1px solid #e8ebf0;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #fafbfc, #f1f3f6);
+    }
+
+    .catalog-payment-success-total strong {
+        color: #9a6b1c;
+        font-size: 20px;
+        font-weight: 800;
+    }
+
+    .catalog-payment-success-okay {
+        width: 100%;
+        min-height: 50px;
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(125deg, #f7ca67, #efb840);
+        color: #172033;
+        font-size: 15px;
+        font-weight: 750;
+        box-shadow: 0 5px 14px rgba(166, 115, 25, .2);
+        transition: background .18s ease, box-shadow .18s ease;
+    }
+
+    .catalog-payment-success-okay:hover {
+        background: linear-gradient(125deg, #f2bf4f, #e8aa2e);
+        box-shadow: 0 6px 16px rgba(166, 115, 25, .24);
+    }
+
+    .catalog-payment-success-okay:focus-visible {
+        outline: 3px solid #e6c46f;
+        outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .catalog-payment-success,
+        .catalog-payment-success *,
+        .catalog-payment-success-icon::before,
+        .catalog-payment-success-panel,
+        .catalog-payment-success-okay {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+}

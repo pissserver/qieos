@@ -604,10 +604,97 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         </div>
     </div>
 
+    <div id="catalogPaymentSuccessSheet" class="catalog-payment-success" aria-hidden="true" hidden>
+        <div class="catalog-payment-success-backdrop"></div>
+        <section class="catalog-payment-success-panel" role="dialog" aria-modal="true" aria-labelledby="catalogPaymentSuccessTitle">
+            <div class="catalog-payment-success-banner">
+                <span class="catalog-payment-success-confetti" aria-hidden="true">
+                    <span class="catalog-payment-success-sparkle sparkle-one"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-two"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-three"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-four"></span>
+                </span>
+                <span class="catalog-payment-success-icon" aria-hidden="true">
+                    <i class="fas fa-check"></i>
+                </span>
+            </div>
+            <div class="catalog-payment-success-content">
+                <h2 id="catalogPaymentSuccessTitle">Transaksi Berhasil</h2>
+                <p>Pesanan berhasil dibayar</p>
+                <div class="catalog-payment-success-details">
+                    <div>
+                        <span>Tanggal</span>
+                        <strong id="catalogPaymentSuccessDate"></strong>
+                    </div>
+                    <div>
+                        <span>Nomor Order</span>
+                        <strong id="catalogPaymentSuccessReference"></strong>
+                    </div>
+                    <div>
+                        <span>Status Pembayaran</span>
+                        <strong class="catalog-payment-success-paid">LUNAS</strong>
+                    </div>
+                </div>
+                <div class="catalog-payment-success-total">
+                    <span>Total</span>
+                    <strong id="catalogPaymentSuccessTotal"></strong>
+                </div>
+                <button type="button" id="catalogPaymentSuccessOkay" class="catalog-payment-success-okay">OK</button>
+            </div>
+        </section>
+    </div>
+
     <?php include '../../script/footscript.php'; ?>
 
     <script>
         let activeCatalogProductCard = null;
+        const catalogPaymentSuccessSheet = document.getElementById('catalogPaymentSuccessSheet');
+        const catalogPaymentSuccessOkay = document.getElementById('catalogPaymentSuccessOkay');
+        let catalogPaymentSuccessReceiptUrl = '';
+
+        function showCatalogPaymentSuccess(details) {
+            if (!catalogPaymentSuccessSheet) return false;
+
+            const transactionDate = new Intl.DateTimeFormat('id-ID', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(new Date());
+            const total = Number(details.total);
+
+            document.getElementById('catalogPaymentSuccessDate').textContent = transactionDate;
+            document.getElementById('catalogPaymentSuccessReference').textContent = String(details.code || '-');
+            document.getElementById('catalogPaymentSuccessTotal').textContent =
+                'Rp ' + (Number.isFinite(total) ? total : 0).toLocaleString('id-ID');
+            catalogPaymentSuccessReceiptUrl = String(details.receiptUrl || '');
+            catalogPaymentSuccessSheet.hidden = false;
+            catalogPaymentSuccessSheet.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('catalog-payment-success-open');
+            requestAnimationFrame(function() {
+                catalogPaymentSuccessSheet.classList.add('is-open');
+                catalogPaymentSuccessOkay.focus();
+            });
+            return true;
+        }
+
+        window.showCatalogPaymentSuccess = showCatalogPaymentSuccess;
+
+        catalogPaymentSuccessOkay.addEventListener('click', function() {
+            if (catalogPaymentSuccessReceiptUrl) {
+                const receiptWindow = window.open(catalogPaymentSuccessReceiptUrl, '_blank');
+                if (receiptWindow) receiptWindow.focus();
+            }
+
+            catalogPaymentSuccessSheet.classList.remove('is-open');
+            catalogPaymentSuccessSheet.setAttribute('aria-hidden', 'true');
+            const closeDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460;
+            window.setTimeout(function() {
+                document.body.classList.remove('catalog-payment-success-open');
+                catalogPaymentSuccessSheet.hidden = true;
+            }, closeDelay);
+        });
 
         function toggleStar(id,btn){
 
@@ -1635,6 +1722,8 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         function payCatalogWaitingOrder(orderId, code) {
             if (catalogPaymentInProgress) return;
             catalogPaymentInProgress = true;
+            const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches &&
+                typeof window.showCatalogPaymentSuccess === 'function';
             const receiptWindowName = 'qieosReceipt_' + Number(orderId);
             let receiptWindow = null;
             let receiptNavigated = false;
@@ -1644,6 +1733,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 confirmClass: 'q-confirm-btn-success',
                 iconClass: 'q-confirm-icon-success',
                 onConfirm: function() {
+                    if (useSuccessSheet) return;
                     receiptWindow = window.open('about:blank', receiptWindowName);
                     if (receiptWindow) {
                         receiptWindow.document.write('<!doctype html><html><head><title>Menyiapkan struk</title></head><body style="font:16px sans-serif;padding:24px;color:#334155">Menyiapkan struk...</body></html>');
@@ -1667,17 +1757,21 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                     .then(response => response.json())
                     .then(data => {
                         if (data.status !== 'success') throw new Error(data.message || 'Pembayaran gagal.');
-                        QToast('Berhasil!', 'Pesanan ' + code + ' telah terbayar.', 'success');
                         const receiptUrl = new URL('../receipt.php?id=' + encodeURIComponent(orderId), window.location.href).href;
-                        const receiptTarget = window.open(receiptUrl, receiptWindowName);
-                        if (receiptTarget && !receiptTarget.closed) {
-                            receiptWindow = receiptTarget;
-                            receiptWindow.focus();
-                            receiptNavigated = true;
-                        } else if (receiptWindow && !receiptWindow.closed) {
-                            receiptWindow.location.replace(receiptUrl);
-                            receiptWindow.focus();
-                            receiptNavigated = true;
+                        const paidOrder = catalogWaitingOrders.find(order => Number(order.id) === Number(orderId));
+
+                        if (!useSuccessSheet) {
+                            QToast('Berhasil!', 'Pesanan ' + code + ' telah terbayar.', 'success');
+                            const receiptTarget = window.open(receiptUrl, receiptWindowName);
+                            if (receiptTarget && !receiptTarget.closed) {
+                                receiptWindow = receiptTarget;
+                                receiptWindow.focus();
+                                receiptNavigated = true;
+                            } else if (receiptWindow && !receiptWindow.closed) {
+                                receiptWindow.location.replace(receiptUrl);
+                                receiptWindow.focus();
+                                receiptNavigated = true;
+                            }
                         }
 
                         catalogWaitingOrders = catalogWaitingOrders.filter(order => Number(order.id) !== Number(orderId));
@@ -1690,6 +1784,14 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         showCatalogWaitingList();
                         if (typeof syncStock === 'function') syncStock();
                         if (typeof notifyOrderCreated === 'function') notifyOrderCreated(orderId);
+                        if (useSuccessSheet) {
+                            window.showCatalogPaymentSuccess({
+                                code: code,
+                                total: paidOrder ? paidOrder.total : 0,
+                                receiptUrl: receiptUrl
+                            });
+                            receiptNavigated = true;
+                        }
                         catalogPaymentInProgress = false;
                     });
             }).catch(error => {

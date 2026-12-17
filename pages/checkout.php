@@ -128,6 +128,8 @@
         echo json_encode([
             "status" => "success",
             "order_id" => $order_id,
+            "order_code" => $code,
+            "total" => (int) $total,
             "payment_status" => $isDebt ? "waiting" : "paid"
         ]);
     } catch (Exception $e) {

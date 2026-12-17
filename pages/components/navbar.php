@@ -962,20 +962,32 @@ if (!defined('BASE_URL')) {
             .then(res => res.json())
             .then(res => {
                 if (res.status === 'success') {
+                    let mobileReceiptDetails = null;
 
                     if (paymentType === 'debt') {
                         QToast('Pesanan masuk ke data Debt', 'Status pesanan menunggu pembayaran.', 'success');
                     } else {
-                        QToast('Berhasil!', 'Pesanan berhasil dibuat dan terbayar.', 'success');
                         const receiptUrl = BASE_URL + `/pages/receipt.php?id=${res.order_id}`;
-                        window.open(receiptUrl, '_blank');
+                        const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches &&
+                            typeof window.showCatalogPaymentSuccess === 'function';
 
-                        if (navigator.share) {
-                            navigator.share({
-                                title: 'Struk Pembelian',
-                                text: 'Berikut struk pembelian',
-                                url: receiptUrl
-                            });
+                        if (useSuccessSheet) {
+                            mobileReceiptDetails = {
+                                code: res.order_code || res.order_id,
+                                total: res.total,
+                                receiptUrl: receiptUrl
+                            };
+                        } else {
+                            QToast('Berhasil!', 'Pesanan berhasil dibuat dan terbayar.', 'success');
+                            window.open(receiptUrl, '_blank');
+
+                            if (navigator.share) {
+                                navigator.share({
+                                    title: 'Struk Pembelian',
+                                    text: 'Berikut struk pembelian',
+                                    url: receiptUrl
+                                });
+                            }
                         }
                     }
 
@@ -993,6 +1005,7 @@ if (!defined('BASE_URL')) {
                     // kasih tahu halaman lain (mis. daftar pesanan) tanpa perlu refresh
                     notifyOrderCreated(res.order_id);
                     if (paymentType === 'paid' && typeof syncStock === 'function') syncStock();
+                    if (mobileReceiptDetails) window.showCatalogPaymentSuccess(mobileReceiptDetails);
                 } else {
                     QToast('Gagal!', res.message || 'Pesanan tidak dapat diproses.', 'error');
                 }
