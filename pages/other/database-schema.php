@@ -68,7 +68,7 @@ $tables = array(
             array('chat_messages', 'chat_messages.sender_id / receiver_id'),
         )),
     'chat_messages' => array('name' => 'chat_messages', 'domain' => 'AKUN & CHAT', 'icon' => 'fa-comments',
-        'desc' => 'Pesan chat satu lawan satu antar pengguna, termasuk pesan marker kartu revisi pesanan.',
+        'desc' => 'Pesan chat satu lawan satu antar pengguna, termasuk marker status pesanan lama.',
         'rels' => array(
             array('users', 'chat_messages.sender_id / receiver_id'),
         )),

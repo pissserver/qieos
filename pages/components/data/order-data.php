@@ -184,19 +184,13 @@ function mpPagerHtml($page, $totalPage, $span)
                     <?php endif; ?>
 
                     <?php if ($row['status_payment'] !== 'paid'): ?>
-                        <?php if ($user['role'] === 'staff kasir'): ?>
-                        <button class="btn-soft btn-revisi" onclick="revisiOrder(<?= $row['id']; ?>)">
-                            <i class="fas fa-comment-dots"></i> Revisi
-                        </button>
-                        <?php endif; ?>
-
                         <?php if ($user['role'] === 'developer'): ?>
                         <button class="btn-soft btn-cancel" onclick="cancelOrder(<?= $row['id']; ?>, '<?= $row['code']; ?>')">
                             <i class="fas fa-ban"></i> Cancel
                         </button>
                         <?php endif; ?>
 
-                        <button class="btn-soft btn-pay" onclick="payOrder(<?= $row['id']; ?>, '<?= $row['code']; ?>')">
+                        <button class="btn-soft btn-pay" onclick="payOrder(<?= (int) $row['id']; ?>, <?= htmlspecialchars(json_encode((string) $row['code'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>, <?= (float) $row['total']; ?>)">
                             <i class="fas fa-money-bill-wave"></i> Bayar
                         </button>
                     <?php endif; ?>

@@ -80,6 +80,7 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
 
     <?php include '../../script/headscript.php'; ?>
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/order.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/order.css'); ?>">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/components/payment-success.css?v=<?php echo filemtime(__DIR__ . '/../../css/components/payment-success.css'); ?>">
 </head>
 
 <body>
@@ -305,34 +306,44 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
         </div>
     </div>
 
-    <!-- Modal Ajukan Revisi -->
-    <div class="modal fade" id="orderRevisiModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rv-modal">
-                <div class="rv-head">
-                    <div class="rv-head-icon"><i class="fas fa-comment-dots"></i></div>
-                    <div class="rv-head-text">
-                        <h5 class="rv-head-title">Ajukan Revisi</h5>
-                        <p class="rv-head-sub">Permintaan pembatalan dikirim ke Developer via chat</p>
-                    </div>
-                    <button type="button" class="rv-close" data-bs-dismiss="modal" aria-label="Tutup">
-                        <i class="fas fa-xmark"></i>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="rv-order" id="rvOrderSummary"></div>
-                    <label class="rv-label" for="rvReason">Alasan revisi</label>
-                    <textarea id="rvReason" class="rv-textarea" rows="3" maxlength="300"
-                        placeholder="Contoh: salah input item / qty kurang..."></textarea>
-                </div>
-                <div class="modal-footer rv-footer">
-                    <button type="button" class="rv-btn rv-btn-cancel" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="rv-btn rv-btn-send" id="rvSend">
-                        <i class="fas fa-paper-plane"></i> Kirim ke Developer
-                    </button>
-                </div>
+    <div id="orderPaymentSuccessSheet" class="catalog-payment-success" aria-hidden="true" hidden>
+        <div class="catalog-payment-success-backdrop"></div>
+        <section class="catalog-payment-success-panel" role="dialog" aria-modal="true" aria-labelledby="orderPaymentSuccessTitle">
+            <div class="catalog-payment-success-banner">
+                <span class="catalog-payment-success-confetti" aria-hidden="true">
+                    <span class="catalog-payment-success-sparkle sparkle-one"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-two"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-three"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-four"></span>
+                </span>
+                <span class="catalog-payment-success-icon" aria-hidden="true">
+                    <i class="fas fa-check"></i>
+                </span>
             </div>
-        </div>
+            <div class="catalog-payment-success-content">
+                <h2 id="orderPaymentSuccessTitle">Transaksi Berhasil</h2>
+                <p>Pesanan berhasil dibayar</p>
+                <div class="catalog-payment-success-details">
+                    <div>
+                        <span>Tanggal</span>
+                        <strong id="orderPaymentSuccessDate"></strong>
+                    </div>
+                    <div>
+                        <span>Nomor Order</span>
+                        <strong id="orderPaymentSuccessCode"></strong>
+                    </div>
+                    <div>
+                        <span>Status Pembayaran</span>
+                        <strong class="catalog-payment-success-paid">LUNAS</strong>
+                    </div>
+                </div>
+                <div class="catalog-payment-success-total">
+                    <span>Total</span>
+                    <strong id="orderPaymentSuccessTotal"></strong>
+                </div>
+                <button type="button" id="orderPaymentSuccessOkay" class="catalog-payment-success-okay">OK</button>
+            </div>
+        </section>
     </div>
 
     <?php include '../../script/footscript.php'; ?>
@@ -524,22 +535,131 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
             loadPage(1);
         }
 
-        function payOrder(id, name) {
-            QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + name + ' akan ditandai sebagai lunas.', {confirmText:'Bayar', icon:'fa-money-bill-wave', confirmClass:'q-confirm-btn-success', iconClass:'q-confirm-icon-success'}).then(function(ok){
-                if(ok){
-                    $.post('order-pay.php', {
-                        order_id: id
-                    }, function(response) {
-                        // pastikan response sudah di-parse JSON
-                        if (response.status === 'success') {
-                            QToast('Berhasil!', 'Pesanan telah terbayar.', 'success');
-                            refreshOrders(); // update list
-                            if (typeof updateOmzet === 'function') updateOmzet(); // update omzet di navbar
-                        } else {
-                            QToast('Gagal!', response.message || 'Terjadi kesalahan saat memproses pembayaran.', 'error');
-                        }
-                    }, 'json');
+        const orderPaymentSuccessSheet = document.getElementById('orderPaymentSuccessSheet');
+        const orderPaymentSuccessOkay = document.getElementById('orderPaymentSuccessOkay');
+        let orderPaymentSuccessReceiptUrl = '';
+
+        function showOrderPaymentSuccess(details) {
+            const transactionDate = new Intl.DateTimeFormat('id-ID', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(new Date());
+            const total = Number(details.total);
+
+            document.getElementById('orderPaymentSuccessDate').textContent = transactionDate;
+            document.getElementById('orderPaymentSuccessCode').textContent = String(details.code || '-');
+            document.getElementById('orderPaymentSuccessTotal').textContent =
+                'Rp ' + (Number.isFinite(total) ? total : 0).toLocaleString('id-ID');
+            orderPaymentSuccessReceiptUrl = String(details.receiptUrl || '');
+            orderPaymentSuccessSheet.hidden = false;
+            orderPaymentSuccessSheet.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('catalog-payment-success-open');
+            requestAnimationFrame(function() {
+                orderPaymentSuccessSheet.classList.add('is-open');
+                orderPaymentSuccessOkay.focus();
+            });
+        }
+
+        orderPaymentSuccessOkay.addEventListener('click', function() {
+            if (orderPaymentSuccessReceiptUrl) {
+                const receiptWindow = window.open(orderPaymentSuccessReceiptUrl, '_blank');
+                if (receiptWindow) receiptWindow.focus();
+            }
+
+            orderPaymentSuccessSheet.classList.remove('is-open');
+            orderPaymentSuccessSheet.setAttribute('aria-hidden', 'true');
+            const closeDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460;
+            window.setTimeout(function() {
+                document.body.classList.remove('catalog-payment-success-open');
+                orderPaymentSuccessSheet.hidden = true;
+            }, closeDelay);
+        });
+
+        function orderPaymentPrepareReceiptWindow(id, useSuccessSheet) {
+            if (useSuccessSheet) return null;
+            const receiptWindow = window.open('about:blank', 'qieosReceipt_' + Number(id));
+            if (receiptWindow) {
+                receiptWindow.document.write('<!doctype html><html><head><title>Menyiapkan struk</title></head><body style="font:16px sans-serif;padding:24px;color:#334155">Menyiapkan struk...</body></html>');
+                receiptWindow.document.close();
+            }
+            return receiptWindow;
+        }
+
+        function orderPaymentComplete(details) {
+            refreshOrders();
+            if (typeof updateOmzet === 'function') updateOmzet();
+
+            const receiptUrl = new URL('../receipt.php?id=' + encodeURIComponent(details.id), window.location.href).href;
+            if (details.useSuccessSheet) {
+                showOrderPaymentSuccess({
+                    code: details.code,
+                    total: details.total,
+                    receiptUrl: receiptUrl
+                });
+                return;
+            }
+
+            QToast('Berhasil!', 'Pesanan ' + details.code + ' telah terbayar.', 'success');
+            const receiptWindow = details.receiptWindow;
+            const target = receiptWindow && !receiptWindow.closed
+                ? receiptWindow
+                : window.open(receiptUrl, 'qieosReceipt_' + Number(details.id));
+            if (target && !target.closed) {
+                target.location.replace(receiptUrl);
+                target.focus();
+            }
+        }
+
+        function requestOrderPayment(id) {
+            return fetch('order-pay.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ order_id: String(id) }).toString()
+            }).then(function(response) {
+                return response.json().then(function(data) {
+                    if (!response.ok || data.status !== 'success') {
+                        throw new Error(data.message || 'Terjadi kesalahan saat memproses pembayaran.');
+                    }
+                    return data;
+                });
+            });
+        }
+
+        function closeOrderPaymentReceiptWindow(receiptWindow) {
+            if (receiptWindow && !receiptWindow.closed) receiptWindow.close();
+        }
+
+        function payOrder(id, code, total) {
+            const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches;
+            let receiptWindow = null;
+            let paymentCompleted = false;
+
+            QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + code + ' akan ditandai sebagai lunas.', {
+                confirmText: 'Bayar',
+                icon: 'fa-money-bill-wave',
+                confirmClass: 'q-confirm-btn-success',
+                iconClass: 'q-confirm-icon-success',
+                onConfirm: function() {
+                    receiptWindow = orderPaymentPrepareReceiptWindow(id, useSuccessSheet);
                 }
+            }).then(function(confirmed) {
+                if (!confirmed) return null;
+                return requestOrderPayment(id).then(function() {
+                    paymentCompleted = true;
+                    orderPaymentComplete({
+                        id: id,
+                        code: code,
+                        total: total,
+                        useSuccessSheet: useSuccessSheet,
+                        receiptWindow: receiptWindow
+                    });
+                });
+            }).catch(function(error) {
+                if (!paymentCompleted) closeOrderPaymentReceiptWindow(receiptWindow);
+                QToast('Gagal!', error.message || 'Terjadi kesalahan saat memproses pembayaran.', 'error');
             });
         }
 
@@ -553,7 +673,7 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
                             QToast('Berhasil!', 'Pesanan telah dibatalkan.', 'success');
                             refreshOrders(); // update list
                             if (typeof updateOmzet === 'function') updateOmzet(); // update omzet di navbar
-                            // Broadcast ke tab/device lain supaya kartu revisi di chat langsung update
+                            // Broadcast so the catalog waiting-order counter can refresh.
                             try { localStorage.setItem('qieos_cancel_ping', id + ':' + Date.now()); } catch (e) {}
                         } else {
                             QToast('Gagal!', response.message || 'Terjadi kesalahan saat membatalkan pesanan.', 'error');
@@ -566,113 +686,8 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
         let orderDetailModalInstance = null;
         let orderEditModalInstance = null;
         let orderWaitingEditModalInstance = null;
-        let orderRevisiModalInstance = null;
         let ecOrderId = null;
         let ecOrderStatus = null;
-        let rvOrderId = null;
-
-        // ==========================================================
-        // AJUKAN REVISI → kirim pesanan ke chat Developer
-        // Pesanan dikirim sebagai kartu (marker [ORDER_REVISI]) agar
-        // di sisi chat langsung tampil kartu + tombol Cancel.
-        // ==========================================================
-        function revisiOrder(id) {
-            rvOrderId = id;
-            const box = document.getElementById('rvOrderSummary');
-            const btn = document.getElementById('rvSend');
-            const reason = document.getElementById('rvReason');
-            box.innerHTML = '<div class="rv-loading"><i class="fas fa-spinner fa-spin"></i> Memuat pesanan...</div>';
-            reason.value = '';
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim ke Developer';
-
-            fetch(`order-detail.php?id=${id}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status !== 'success') throw new Error(data.message);
-                    const o = data.order;
-                    box.dataset.order = JSON.stringify({
-                        id: o.id,
-                        code: o.code,
-                        tanggal: o.tanggal,
-                        total: o.total,
-                        status: o.status_payment,
-                        customer: data.customer ? data.customer.name : null,
-                        note: ''
-                    });
-                    box.innerHTML = `
-                        <div class="rv-o-top">
-                            <span class="rv-o-code"><i class="fas fa-file-invoice"></i> ${escHTML(o.code)}</span>
-                            <span class="rv-o-status ${o.status_payment === 'paid' ? 'is-paid' : 'is-wait'}">
-                                ${o.status_payment === 'paid' ? 'Terbayar' : 'Menunggu'}
-                            </span>
-                        </div>
-                        <div class="rv-o-row"><i class="fas fa-calendar-alt"></i> ${escHTML(o.tanggal)}</div>
-                        ${data.customer ? `<div class="rv-o-row"><i class="fas fa-user"></i> ${escHTML(data.customer.name)}</div>` : ''}
-                        <div class="rv-o-total"><i class="fas fa-money-bill-wave"></i> Rp ${Number(o.total).toLocaleString()}</div>`;
-                    if (!orderRevisiModalInstance) {
-                        orderRevisiModalInstance = new bootstrap.Modal(document.getElementById('orderRevisiModal'));
-                    }
-                    orderRevisiModalInstance.show();
-                })
-                .catch(err => QToast('Gagal!', err.message || 'Pesanan tidak ditemukan.', 'error'));
-        }
-
-        function escHTML(s) {
-            let d = document.createElement('div');
-            d.appendChild(document.createTextNode(String(s == null ? '' : s)));
-            return d.innerHTML;
-        }
-
-        function rvSend() {
-            const box = document.getElementById('rvOrderSummary');
-            const reasonEl = document.getElementById('rvReason');
-            const btn = document.getElementById('rvSend');
-            const reason = reasonEl.value.trim();
-
-            if (!reason) {
-                reasonEl.focus();
-                QToast('Alasan kosong!', 'Tulis alasan revisi terlebih dahulu.', 'error');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
-
-            fetch('../../pages/chat/chat-api.php?action=developers')
-                .then(r => r.json())
-                .then(d => {
-                    if (!d.developers || !d.developers.length) throw new Error('User developer tidak ditemukan.');
-                    const dev = d.developers[0];
-                    const payload = JSON.parse(box.dataset.order || '{}');
-                    payload.note = reason;
-                    const marker = '[ORDER_REVISI]' + JSON.stringify(payload);
-
-                    return fetch('../../pages/chat/chat-api.php?action=send', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: 'with=' + dev.id + '&message=' + encodeURIComponent(marker)
-                    }).then(r => r.json()).then(res => ({ res: res, dev: dev }));
-                })
-                .then(({ res, dev }) => {
-                    if (!res.sent) throw new Error('Gagal mengirim pesan.');
-                    orderRevisiModalInstance.hide();
-                    QToast('Terkirim!', 'Permintaan revisi dikirim ke ' + dev.fullname + '.', 'success');
-                    setTimeout(() => {
-                        window.location.href = BASE_URL + '/pages/chat/chat.php?with=' + dev.id;
-                    }, 600);
-                })
-                .catch(err => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim ke Developer';
-                    QToast('Gagal!', err.message || 'Tidak dapat terhubung ke server.', 'error');
-                });
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const rvSendBtn = document.getElementById('rvSend');
-            if (rvSendBtn) rvSendBtn.addEventListener('click', rvSend);
-        });
 
         // ==========================================================
         // EDIT CUSTOMER PESANAN (ganti / hapus nama)
@@ -1037,12 +1052,20 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
             const state = orderEditorState;
             orderEditorPayPending = true;
             orderEditorUpdateButtons();
+            const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches;
+            let receiptWindow = null;
+            let paymentCompleted = false;
 
             QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + state.code + ' akan ditandai sebagai lunas.', {
                 confirmText: 'Bayar',
                 icon: 'fa-money-bill-wave',
                 confirmClass: 'q-confirm-btn-success',
-                iconClass: 'q-confirm-icon-success'
+                iconClass: 'q-confirm-icon-success',
+                onConfirm: function() {
+                    if (orderEditorState === state) {
+                        receiptWindow = orderPaymentPrepareReceiptWindow(state.id, useSuccessSheet);
+                    }
+                }
             })
                 .then(function(confirmed) {
                     if (!confirmed || orderEditorState !== state) return null;
@@ -1067,11 +1090,17 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
                 .then(function(result) {
                     if (!result) return;
                     if (orderEditorState === state) orderWaitingEditModalInstance.hide();
-                    refreshOrders();
-                    if (typeof updateOmzet === 'function') updateOmzet();
-                    QToast('Berhasil!', 'Pesanan telah terbayar.', 'success');
+                    paymentCompleted = true;
+                    orderPaymentComplete({
+                        id: state.id,
+                        code: state.code,
+                        total: state.total,
+                        useSuccessSheet: useSuccessSheet,
+                        receiptWindow: receiptWindow
+                    });
                 })
                 .catch(function(error) {
+                    if (!paymentCompleted) closeOrderPaymentReceiptWindow(receiptWindow);
                     QToast('Gagal!', error.message || 'Tidak dapat memproses pembayaran.', 'error');
                 })
                 .finally(function() {
