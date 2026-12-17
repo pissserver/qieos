@@ -1,5 +1,74 @@
 <?php
 include '../../sessions/session.php';
+
+$orderEditorProducts = [];
+$orderEditorProductsLoadFailed = false;
+if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
+    $productQuery = $conn->query("
+        SELECT p.id, p.name, p.sell_price
+        FROM products p
+        LEFT JOIN (
+            SELECT product_id, SUM(qty) AS stock
+            FROM sales_stock
+            GROUP BY product_id
+        ) stock_totals ON stock_totals.product_id = p.id
+        WHERE (p.catalog = 'active' OR p.category = 'additional')
+          AND p.deleted_at IS NULL
+          AND (LOWER(p.category) = 'additional' OR COALESCE(stock_totals.stock, 0) > 0)
+        ORDER BY p.name ASC
+    ");
+    if ($productQuery) {
+        while ($product = $productQuery->fetch_assoc()) {
+            $orderEditorProducts[] = [
+                'id' => (int) $product['id'],
+                'type' => 'product',
+                'name' => $product['name'],
+                'price' => (int) round((float) $product['sell_price']),
+            ];
+        }
+        $productQuery->free();
+    } else {
+        error_log("Gagal memuat produk untuk editor pesanan: " . $conn->error);
+        $orderEditorProductsLoadFailed = true;
+    }
+
+    $comboQuery = $conn->query("
+        SELECT c.id, c.name, COALESCE(SUM(ci.price * ci.qty), 0) AS price
+        FROM product_combos c
+        JOIN product_combo_items ci ON ci.combo_id = c.id
+        LEFT JOIN products p ON p.id = ci.product_id
+        LEFT JOIN (
+            SELECT product_id, SUM(qty) AS stock
+            FROM sales_stock
+            GROUP BY product_id
+        ) ingredient_stock ON ingredient_stock.product_id = ci.product_id
+        WHERE c.deleted_at IS NULL
+        GROUP BY c.id, c.name
+        HAVING SUM(
+            CASE
+                WHEN p.id IS NULL OR p.deleted_at IS NOT NULL THEN 1
+                WHEN COALESCE(LOWER(p.category), '') <> 'additional'
+                     AND COALESCE(ingredient_stock.stock, 0) < GREATEST(COALESCE(ci.qty, 1), 1) THEN 1
+                ELSE 0
+            END
+        ) = 0
+        ORDER BY c.name ASC
+    ");
+    if ($comboQuery) {
+        while ($combo = $comboQuery->fetch_assoc()) {
+            $orderEditorProducts[] = [
+                'id' => (int) $combo['id'],
+                'type' => 'combo',
+                'name' => $combo['name'],
+                'price' => (int) round((float) $combo['price']),
+            ];
+        }
+        $comboQuery->free();
+    } else {
+        error_log("Gagal memuat racikan untuk editor pesanan: " . $conn->error);
+        $orderEditorProductsLoadFailed = true;
+    }
+}
 ?>
 
 <!doctype html>
@@ -11,6 +80,7 @@ include '../../sessions/session.php';
 
     <?php include '../../script/headscript.php'; ?>
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/order.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/order.css'); ?>">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/components/payment-success.css?v=<?php echo filemtime(__DIR__ . '/../../css/components/payment-success.css'); ?>">
 </head>
 
 <body>
@@ -173,34 +243,107 @@ include '../../sessions/session.php';
         </div>
     </div>
 
-    <!-- Modal Ajukan Revisi -->
-    <div class="modal fade" id="orderRevisiModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rv-modal">
-                <div class="rv-head">
-                    <div class="rv-head-icon"><i class="fas fa-comment-dots"></i></div>
-                    <div class="rv-head-text">
-                        <h5 class="rv-head-title">Ajukan Revisi</h5>
-                        <p class="rv-head-sub">Permintaan pembatalan dikirim ke Developer via chat</p>
+    <div class="modal fade" id="orderWaitingEditModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable order-editor-dialog">
+            <div class="modal-content order-editor-content">
+                <div class="order-editor-header">
+                    <span class="order-editor-handle" aria-hidden="true"></span>
+                    <div class="order-editor-heading">
+                        <span class="order-editor-icon"><i class="fas fa-pen-to-square" aria-hidden="true"></i></span>
+                        <div>
+                            <h5 id="orderEditorTitle">Edit Pesanan</h5>
+                            <p id="orderEditorSubtitle">Perbarui customer dan item pesanan</p>
+                        </div>
                     </div>
-                    <button type="button" class="rv-close" data-bs-dismiss="modal" aria-label="Tutup">
-                        <i class="fas fa-xmark"></i>
-                    </button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="rv-order" id="rvOrderSummary"></div>
-                    <label class="rv-label" for="rvReason">Alasan revisi</label>
-                    <textarea id="rvReason" class="rv-textarea" rows="3" maxlength="300"
-                        placeholder="Contoh: salah input item / qty kurang..."></textarea>
+
+                <div class="order-editor-body">
+                    <div class="order-editor-summary" id="orderEditorSummary"></div>
+                    <div class="order-editor-load-error" id="orderEditorLoadError" hidden>
+                        Daftar produk atau racikan tidak berhasil dimuat. Item yang sudah ada tetap dapat diedit.
+                    </div>
+
+                    <div class="order-editor-customer">
+                        <label for="orderEditorCustomer">Nama customer</label>
+                        <select id="orderEditorCustomer" aria-label="Pilih customer pesanan">
+                            <option value="">Tanpa customer</option>
+                        </select>
+                    </div>
+
+                    <div class="order-editor-add">
+                        <label for="orderEditorProduct">Tambah produk atau racikan</label>
+                        <div class="order-editor-add-row">
+                            <select id="orderEditorProduct" aria-label="Pilih produk atau racikan">
+                                <option value=""></option>
+                            </select>
+                            <button type="button" class="order-editor-add-button" id="orderEditorAdd">
+                                <i class="fas fa-plus" aria-hidden="true"></i><span>Tambah</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="order-editor-items" id="orderEditorItems">
+                        <div class="order-editor-state"><i class="fas fa-spinner fa-spin"></i> Memuat pesanan...</div>
+                    </div>
                 </div>
-                <div class="modal-footer rv-footer">
-                    <button type="button" class="rv-btn rv-btn-cancel" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="rv-btn rv-btn-send" id="rvSend">
-                        <i class="fas fa-paper-plane"></i> Kirim ke Developer
-                    </button>
+
+                <div class="order-editor-footer">
+                    <div class="order-editor-total">
+                        <span>Total pesanan</span>
+                        <strong id="orderEditorTotal">Rp 0</strong>
+                    </div>
+                    <div class="order-editor-actions">
+                        <button type="button" class="order-editor-save" id="orderEditorSave">
+                            <i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan
+                        </button>
+                        <button type="button" class="order-editor-pay" id="orderEditorPay">
+                            <i class="fas fa-check" aria-hidden="true"></i> Bayar
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
+
+    <div id="orderPaymentSuccessSheet" class="catalog-payment-success" aria-hidden="true" hidden>
+        <div class="catalog-payment-success-backdrop"></div>
+        <section class="catalog-payment-success-panel" role="dialog" aria-modal="true" aria-labelledby="orderPaymentSuccessTitle">
+            <div class="catalog-payment-success-banner">
+                <span class="catalog-payment-success-confetti" aria-hidden="true">
+                    <span class="catalog-payment-success-sparkle sparkle-one"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-two"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-three"></span>
+                    <span class="catalog-payment-success-sparkle sparkle-four"></span>
+                </span>
+                <span class="catalog-payment-success-icon" aria-hidden="true">
+                    <i class="fas fa-check"></i>
+                </span>
+            </div>
+            <div class="catalog-payment-success-content">
+                <h2 id="orderPaymentSuccessTitle">Transaksi Berhasil</h2>
+                <p>Pesanan berhasil dibayar</p>
+                <div class="catalog-payment-success-details">
+                    <div>
+                        <span>Tanggal</span>
+                        <strong id="orderPaymentSuccessDate"></strong>
+                    </div>
+                    <div>
+                        <span>Nomor Order</span>
+                        <strong id="orderPaymentSuccessCode"></strong>
+                    </div>
+                    <div>
+                        <span>Status Pembayaran</span>
+                        <strong class="catalog-payment-success-paid">LUNAS</strong>
+                    </div>
+                </div>
+                <div class="catalog-payment-success-total">
+                    <span>Total</span>
+                    <strong id="orderPaymentSuccessTotal"></strong>
+                </div>
+                <button type="button" id="orderPaymentSuccessOkay" class="catalog-payment-success-okay">OK</button>
+            </div>
+        </section>
     </div>
 
     <?php include '../../script/footscript.php'; ?>
@@ -392,22 +535,131 @@ include '../../sessions/session.php';
             loadPage(1);
         }
 
-        function payOrder(id, name) {
-            QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + name + ' akan ditandai sebagai lunas.', {confirmText:'Bayar', icon:'fa-money-bill-wave', confirmClass:'q-confirm-btn-success', iconClass:'q-confirm-icon-success'}).then(function(ok){
-                if(ok){
-                    $.post('order-pay.php', {
-                        order_id: id
-                    }, function(response) {
-                        // pastikan response sudah di-parse JSON
-                        if (response.status === 'success') {
-                            QToast('Berhasil!', 'Pesanan telah terbayar.', 'success');
-                            refreshOrders(); // update list
-                            if (typeof updateOmzet === 'function') updateOmzet(); // update omzet di navbar
-                        } else {
-                            QToast('Gagal!', response.message || 'Terjadi kesalahan saat memproses pembayaran.', 'error');
-                        }
-                    }, 'json');
+        const orderPaymentSuccessSheet = document.getElementById('orderPaymentSuccessSheet');
+        const orderPaymentSuccessOkay = document.getElementById('orderPaymentSuccessOkay');
+        let orderPaymentSuccessReceiptUrl = '';
+
+        function showOrderPaymentSuccess(details) {
+            const transactionDate = new Intl.DateTimeFormat('id-ID', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(new Date());
+            const total = Number(details.total);
+
+            document.getElementById('orderPaymentSuccessDate').textContent = transactionDate;
+            document.getElementById('orderPaymentSuccessCode').textContent = String(details.code || '-');
+            document.getElementById('orderPaymentSuccessTotal').textContent =
+                'Rp ' + (Number.isFinite(total) ? total : 0).toLocaleString('id-ID');
+            orderPaymentSuccessReceiptUrl = String(details.receiptUrl || '');
+            orderPaymentSuccessSheet.hidden = false;
+            orderPaymentSuccessSheet.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('catalog-payment-success-open');
+            requestAnimationFrame(function() {
+                orderPaymentSuccessSheet.classList.add('is-open');
+                orderPaymentSuccessOkay.focus();
+            });
+        }
+
+        orderPaymentSuccessOkay.addEventListener('click', function() {
+            if (orderPaymentSuccessReceiptUrl) {
+                const receiptWindow = window.open(orderPaymentSuccessReceiptUrl, '_blank');
+                if (receiptWindow) receiptWindow.focus();
+            }
+
+            orderPaymentSuccessSheet.classList.remove('is-open');
+            orderPaymentSuccessSheet.setAttribute('aria-hidden', 'true');
+            const closeDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460;
+            window.setTimeout(function() {
+                document.body.classList.remove('catalog-payment-success-open');
+                orderPaymentSuccessSheet.hidden = true;
+            }, closeDelay);
+        });
+
+        function orderPaymentPrepareReceiptWindow(id, useSuccessSheet) {
+            if (useSuccessSheet) return null;
+            const receiptWindow = window.open('about:blank', 'qieosReceipt_' + Number(id));
+            if (receiptWindow) {
+                receiptWindow.document.write('<!doctype html><html><head><title>Menyiapkan struk</title></head><body style="font:16px sans-serif;padding:24px;color:#334155">Menyiapkan struk...</body></html>');
+                receiptWindow.document.close();
+            }
+            return receiptWindow;
+        }
+
+        function orderPaymentComplete(details) {
+            refreshOrders();
+            if (typeof updateOmzet === 'function') updateOmzet();
+
+            const receiptUrl = new URL('../receipt.php?id=' + encodeURIComponent(details.id), window.location.href).href;
+            if (details.useSuccessSheet) {
+                showOrderPaymentSuccess({
+                    code: details.code,
+                    total: details.total,
+                    receiptUrl: receiptUrl
+                });
+                return;
+            }
+
+            QToast('Berhasil!', 'Pesanan ' + details.code + ' telah terbayar.', 'success');
+            const receiptWindow = details.receiptWindow;
+            const target = receiptWindow && !receiptWindow.closed
+                ? receiptWindow
+                : window.open(receiptUrl, 'qieosReceipt_' + Number(details.id));
+            if (target && !target.closed) {
+                target.location.replace(receiptUrl);
+                target.focus();
+            }
+        }
+
+        function requestOrderPayment(id) {
+            return fetch('order-pay.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ order_id: String(id) }).toString()
+            }).then(function(response) {
+                return response.json().then(function(data) {
+                    if (!response.ok || data.status !== 'success') {
+                        throw new Error(data.message || 'Terjadi kesalahan saat memproses pembayaran.');
+                    }
+                    return data;
+                });
+            });
+        }
+
+        function closeOrderPaymentReceiptWindow(receiptWindow) {
+            if (receiptWindow && !receiptWindow.closed) receiptWindow.close();
+        }
+
+        function payOrder(id, code, total) {
+            const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches;
+            let receiptWindow = null;
+            let paymentCompleted = false;
+
+            QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + code + ' akan ditandai sebagai lunas.', {
+                confirmText: 'Bayar',
+                icon: 'fa-money-bill-wave',
+                confirmClass: 'q-confirm-btn-success',
+                iconClass: 'q-confirm-icon-success',
+                onConfirm: function() {
+                    receiptWindow = orderPaymentPrepareReceiptWindow(id, useSuccessSheet);
                 }
+            }).then(function(confirmed) {
+                if (!confirmed) return null;
+                return requestOrderPayment(id).then(function() {
+                    paymentCompleted = true;
+                    orderPaymentComplete({
+                        id: id,
+                        code: code,
+                        total: total,
+                        useSuccessSheet: useSuccessSheet,
+                        receiptWindow: receiptWindow
+                    });
+                });
+            }).catch(function(error) {
+                if (!paymentCompleted) closeOrderPaymentReceiptWindow(receiptWindow);
+                QToast('Gagal!', error.message || 'Terjadi kesalahan saat memproses pembayaran.', 'error');
             });
         }
 
@@ -421,7 +673,7 @@ include '../../sessions/session.php';
                             QToast('Berhasil!', 'Pesanan telah dibatalkan.', 'success');
                             refreshOrders(); // update list
                             if (typeof updateOmzet === 'function') updateOmzet(); // update omzet di navbar
-                            // Broadcast ke tab/device lain supaya kartu revisi di chat langsung update
+                            // Broadcast so the catalog waiting-order counter can refresh.
                             try { localStorage.setItem('qieos_cancel_ping', id + ':' + Date.now()); } catch (e) {}
                         } else {
                             QToast('Gagal!', response.message || 'Terjadi kesalahan saat membatalkan pesanan.', 'error');
@@ -433,112 +685,9 @@ include '../../sessions/session.php';
 
         let orderDetailModalInstance = null;
         let orderEditModalInstance = null;
-        let orderRevisiModalInstance = null;
+        let orderWaitingEditModalInstance = null;
         let ecOrderId = null;
-        let rvOrderId = null;
-
-        // ==========================================================
-        // AJUKAN REVISI → kirim pesanan ke chat Developer
-        // Pesanan dikirim sebagai kartu (marker [ORDER_REVISI]) agar
-        // di sisi chat langsung tampil kartu + tombol Cancel.
-        // ==========================================================
-        function revisiOrder(id) {
-            rvOrderId = id;
-            const box = document.getElementById('rvOrderSummary');
-            const btn = document.getElementById('rvSend');
-            const reason = document.getElementById('rvReason');
-            box.innerHTML = '<div class="rv-loading"><i class="fas fa-spinner fa-spin"></i> Memuat pesanan...</div>';
-            reason.value = '';
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim ke Developer';
-
-            fetch(`order-detail.php?id=${id}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status !== 'success') throw new Error(data.message);
-                    const o = data.order;
-                    box.dataset.order = JSON.stringify({
-                        id: o.id,
-                        code: o.code,
-                        tanggal: o.tanggal,
-                        total: o.total,
-                        status: o.status_payment,
-                        customer: data.customer ? data.customer.name : null,
-                        note: ''
-                    });
-                    box.innerHTML = `
-                        <div class="rv-o-top">
-                            <span class="rv-o-code"><i class="fas fa-file-invoice"></i> ${escHTML(o.code)}</span>
-                            <span class="rv-o-status ${o.status_payment === 'paid' ? 'is-paid' : 'is-wait'}">
-                                ${o.status_payment === 'paid' ? 'Terbayar' : 'Menunggu'}
-                            </span>
-                        </div>
-                        <div class="rv-o-row"><i class="fas fa-calendar-alt"></i> ${escHTML(o.tanggal)}</div>
-                        ${data.customer ? `<div class="rv-o-row"><i class="fas fa-user"></i> ${escHTML(data.customer.name)}</div>` : ''}
-                        <div class="rv-o-total"><i class="fas fa-money-bill-wave"></i> Rp ${Number(o.total).toLocaleString()}</div>`;
-                    if (!orderRevisiModalInstance) {
-                        orderRevisiModalInstance = new bootstrap.Modal(document.getElementById('orderRevisiModal'));
-                    }
-                    orderRevisiModalInstance.show();
-                })
-                .catch(err => QToast('Gagal!', err.message || 'Pesanan tidak ditemukan.', 'error'));
-        }
-
-        function escHTML(s) {
-            let d = document.createElement('div');
-            d.appendChild(document.createTextNode(String(s == null ? '' : s)));
-            return d.innerHTML;
-        }
-
-        function rvSend() {
-            const box = document.getElementById('rvOrderSummary');
-            const reasonEl = document.getElementById('rvReason');
-            const btn = document.getElementById('rvSend');
-            const reason = reasonEl.value.trim();
-
-            if (!reason) {
-                reasonEl.focus();
-                QToast('Alasan kosong!', 'Tulis alasan revisi terlebih dahulu.', 'error');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
-
-            fetch('../../pages/chat/chat-api.php?action=developers')
-                .then(r => r.json())
-                .then(d => {
-                    if (!d.developers || !d.developers.length) throw new Error('User developer tidak ditemukan.');
-                    const dev = d.developers[0];
-                    const payload = JSON.parse(box.dataset.order || '{}');
-                    payload.note = reason;
-                    const marker = '[ORDER_REVISI]' + JSON.stringify(payload);
-
-                    return fetch('../../pages/chat/chat-api.php?action=send', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: 'with=' + dev.id + '&message=' + encodeURIComponent(marker)
-                    }).then(r => r.json()).then(res => ({ res: res, dev: dev }));
-                })
-                .then(({ res, dev }) => {
-                    if (!res.sent) throw new Error('Gagal mengirim pesan.');
-                    orderRevisiModalInstance.hide();
-                    QToast('Terkirim!', 'Permintaan revisi dikirim ke ' + dev.fullname + '.', 'success');
-                    setTimeout(() => {
-                        window.location.href = BASE_URL + '/pages/chat/chat.php?with=' + dev.id;
-                    }, 600);
-                })
-                .catch(err => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim ke Developer';
-                    QToast('Gagal!', err.message || 'Tidak dapat terhubung ke server.', 'error');
-                });
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const rvSendBtn = document.getElementById('rvSend');
-            if (rvSendBtn) rvSendBtn.addEventListener('click', rvSend);
-        });
+        let ecOrderStatus = null;
 
         // ==========================================================
         // EDIT CUSTOMER PESANAN (ganti / hapus nama)
@@ -558,6 +707,11 @@ include '../../sessions/session.php';
             }
             echo json_encode(array_values($__ocList), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         ?>;
+        const ORDER_EDITOR_PRODUCTS = <?= json_encode(
+            $orderEditorProducts,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ); ?>;
+        const ORDER_EDITOR_PRODUCTS_LOAD_FAILED = <?= $orderEditorProductsLoadFailed ? 'true' : 'false'; ?>;
 
         function ecEsc(s) {
             let d = document.createElement('div');
@@ -568,6 +722,439 @@ include '../../sessions/session.php';
         function ecList() {
             return Array.isArray(ORDER_CUSTOMER_LIST) ? ORDER_CUSTOMER_LIST : [];
         }
+
+        let orderEditorState = null;
+        let orderEditorRequestSequence = 0;
+        let orderEditorPayPending = false;
+
+        const orderEditorCustomerSelect = document.getElementById('orderEditorCustomer');
+        const orderEditorProductSelect = document.getElementById('orderEditorProduct');
+
+        ORDER_EDITOR_PRODUCTS.forEach(function(product) {
+            const label = product.name + ' — Rp ' + Number(product.price).toLocaleString('id-ID');
+            orderEditorProductSelect.add(new Option(label, product.type + ':' + product.id));
+        });
+
+        function orderEditorEscape(value) {
+            const element = document.createElement('span');
+            element.textContent = String(value == null ? '' : value);
+            return element.innerHTML;
+        }
+
+        function orderEditorFormatMoney(value) {
+            return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+        }
+
+        function orderEditorUpdateButtons() {
+            const saveButton = document.getElementById('orderEditorSave');
+            const payButton = document.getElementById('orderEditorPay');
+            const addButton = document.getElementById('orderEditorAdd');
+            const ready = !!(orderEditorState && orderEditorState.ready);
+            const hasItems = ready && orderEditorState.items.length > 0;
+            const busy = !!(orderEditorState && orderEditorState.busy) || orderEditorPayPending;
+
+            saveButton.disabled = !hasItems || busy;
+            payButton.disabled = !hasItems || busy;
+            addButton.disabled = !ready || busy || ORDER_EDITOR_PRODUCTS.length === 0;
+        }
+
+        function orderEditorBuildCustomers(currentCustomer) {
+            orderEditorCustomerSelect.innerHTML = '';
+            orderEditorCustomerSelect.add(new Option('Tanpa customer', ''));
+
+            const customers = ecList();
+            customers.forEach(function(customer) {
+                orderEditorCustomerSelect.add(new Option(customer.name, String(customer.id)));
+            });
+
+            if (currentCustomer && !customers.some(function(customer) {
+                return String(customer.id) === String(currentCustomer.id);
+            })) {
+                orderEditorCustomerSelect.add(new Option(currentCustomer.name + ' (nonaktif)', String(currentCustomer.id)));
+            }
+        }
+
+        function orderEditorInitializeSelects() {
+            const $customer = $(orderEditorCustomerSelect);
+            const $product = $(orderEditorProductSelect);
+
+            if (!$customer.hasClass('select2-hidden-accessible')) {
+                $customer.select2({
+                    width: '100%',
+                    placeholder: 'Pilih customer...',
+                    dropdownParent: $('#orderWaitingEditModal'),
+                    language: {
+                        noResults: function() { return 'Customer tidak ditemukan'; },
+                        searching: function() { return 'Mencari...'; }
+                    }
+                });
+            }
+            if (!$product.hasClass('select2-hidden-accessible')) {
+                $product.select2({
+                    width: '100%',
+                    placeholder: 'Cari produk atau racikan...',
+                    dropdownParent: $('#orderWaitingEditModal'),
+                    language: {
+                        noResults: function() { return 'Produk atau racikan tidak ditemukan'; },
+                        searching: function() { return 'Mencari...'; }
+                    }
+                });
+            }
+
+            $customer.off('change.orderEditor').on('change.orderEditor', function() {
+                if (!orderEditorState || orderEditorState.syncingCustomer) return;
+                orderEditorState.customerId = this.value ? Number(this.value) : null;
+                orderEditorState.dirty = true;
+            });
+        }
+
+        function orderEditorUpdateTotal() {
+            if (!orderEditorState) return;
+            const total = orderEditorState.items.reduce(function(sum, item) {
+                return sum + (item.price * item.qty);
+            }, 0);
+            orderEditorState.total = total;
+            document.getElementById('orderEditorTotal').textContent = orderEditorFormatMoney(total);
+        }
+
+        function orderEditorRenderItems() {
+            const container = document.getElementById('orderEditorItems');
+
+            if (!orderEditorState || orderEditorState.items.length === 0) {
+                container.innerHTML = `
+                    <div class="order-editor-empty">
+                        <i class="fas fa-basket-shopping" aria-hidden="true"></i>
+                        <strong>Belum ada item pesanan</strong>
+                        <span>Tambahkan produk atau racikan untuk melanjutkan.</span>
+                    </div>
+                `;
+                orderEditorUpdateTotal();
+                orderEditorUpdateButtons();
+                return;
+            }
+
+            container.innerHTML = orderEditorState.items.map(function(item, index) {
+                return `
+                    <div class="order-editor-item">
+                        <span class="order-editor-item-icon"><i class="fas ${item.type === 'combo' ? 'fa-layer-group' : 'fa-box'}" aria-hidden="true"></i></span>
+                        <div class="order-editor-item-info">
+                            <strong>${orderEditorEscape(item.name)}</strong>
+                            <span>${item.type === 'combo' ? 'Racikan' : 'Produk'} · ${orderEditorFormatMoney(item.price)}</span>
+                        </div>
+                        <div class="order-editor-item-actions">
+                            <div class="order-editor-quantity">
+                                <button type="button" data-editor-action="decrease" data-editor-index="${index}" aria-label="Kurangi jumlah">
+                                    <i class="fas fa-minus" aria-hidden="true"></i>
+                                </button>
+                                <input type="number" inputmode="numeric" min="1" max="999" value="${item.qty}" data-editor-quantity="${index}" aria-label="Jumlah ${orderEditorEscape(item.name)}">
+                                <button type="button" data-editor-action="increase" data-editor-index="${index}" aria-label="Tambah jumlah">
+                                    <i class="fas fa-plus" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <button type="button" class="order-editor-remove" data-editor-action="remove" data-editor-index="${index}" aria-label="Hapus ${orderEditorEscape(item.name)}">
+                                <i class="fas fa-trash" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            orderEditorUpdateTotal();
+            orderEditorUpdateButtons();
+        }
+
+        function orderEditorSyncQuantities() {
+            document.querySelectorAll('#orderEditorItems [data-editor-quantity]').forEach(function(input) {
+                const index = Number(input.dataset.editorQuantity);
+                if (!orderEditorState || !orderEditorState.items[index]) return;
+                const parsed = Number.parseInt(input.value, 10);
+                const quantity = Math.min(999, Math.max(1, Number.isFinite(parsed) ? parsed : 1));
+                if (orderEditorState.items[index].qty !== quantity) orderEditorState.dirty = true;
+                input.value = String(quantity);
+                orderEditorState.items[index].qty = quantity;
+            });
+            orderEditorUpdateTotal();
+        }
+
+        function openWaitingOrderEditor(orderId) {
+            const requestSequence = ++orderEditorRequestSequence;
+            orderEditorState = {
+                id: Number(orderId),
+                code: '',
+                customerId: null,
+                items: [],
+                ready: false,
+                busy: false,
+                dirty: false,
+                total: 0
+            };
+
+            if (!orderWaitingEditModalInstance) {
+                orderWaitingEditModalInstance = new bootstrap.Modal(document.getElementById('orderWaitingEditModal'));
+            }
+            orderWaitingEditModalInstance.show();
+
+            document.getElementById('orderEditorTitle').textContent = 'Edit Pesanan';
+            document.getElementById('orderEditorSubtitle').textContent = 'Memuat data pesanan...';
+            document.getElementById('orderEditorSummary').innerHTML = '';
+            document.getElementById('orderEditorLoadError').hidden = !ORDER_EDITOR_PRODUCTS_LOAD_FAILED;
+            document.getElementById('orderEditorItems').innerHTML =
+                '<div class="order-editor-state"><i class="fas fa-spinner fa-spin"></i> Memuat pesanan...</div>';
+            orderEditorUpdateButtons();
+
+            fetch('order-detail.php?id=' + encodeURIComponent(orderId))
+                .then(function(response) {
+                    if (!response.ok) throw new Error('Gagal memuat data pesanan.');
+                    return response.json();
+                })
+                .then(function(data) {
+                    if (requestSequence !== orderEditorRequestSequence) return;
+                    if (data.status !== 'success') throw new Error(data.message || 'Pesanan tidak ditemukan.');
+                    if (!data.order || data.order.status_payment !== 'waiting') {
+                        throw new Error('Hanya pesanan waiting yang dapat diedit.');
+                    }
+
+                    orderEditorState.code = data.order.code;
+                    orderEditorState.customerId = data.customer ? Number(data.customer.id) : null;
+                    orderEditorState.items = (Array.isArray(data.items) ? data.items : [])
+                        .map(function(item) {
+                            const isCombo = item.product_combo_id !== null && item.product_combo_id !== undefined;
+                            return {
+                                type: isCombo ? 'combo' : 'product',
+                                id: Number(isCombo ? item.product_combo_id : item.product_id),
+                                name: item.product_name || (isCombo ? 'Racikan' : 'Produk'),
+                                price: Math.max(0, Number(item.price) || 0),
+                                qty: Math.min(999, Math.max(1, Number(item.qty) || 1))
+                            };
+                        })
+                        .filter(function(item) {
+                            return item.id > 0;
+                        });
+                    orderEditorState.ready = true;
+
+                    document.getElementById('orderEditorTitle').textContent = 'Edit Pesanan';
+                    document.getElementById('orderEditorSubtitle').textContent = 'Pesanan ' + data.order.code;
+                    document.getElementById('orderEditorSummary').innerHTML = `
+                        <div><i class="fas fa-file-invoice" aria-hidden="true"></i><span>${orderEditorEscape(data.order.code)}</span></div>
+                        <div><i class="fas fa-calendar-alt" aria-hidden="true"></i><span>${orderEditorEscape(data.order.tanggal)}</span></div>
+                    `;
+
+                    orderEditorBuildCustomers(data.customer);
+                    orderEditorInitializeSelects();
+                    orderEditorState.syncingCustomer = true;
+                    $(orderEditorCustomerSelect).val(orderEditorState.customerId ? String(orderEditorState.customerId) : '').trigger('change');
+                    orderEditorState.syncingCustomer = false;
+                    $(orderEditorProductSelect).val('').trigger('change');
+                    orderEditorRenderItems();
+                })
+                .catch(function(error) {
+                    if (requestSequence !== orderEditorRequestSequence) return;
+                    orderEditorState.ready = false;
+                    document.getElementById('orderEditorSubtitle').textContent = 'Data pesanan tidak dapat dimuat';
+                    document.getElementById('orderEditorItems').innerHTML =
+                        '<div class="order-editor-state order-editor-state-error">' + orderEditorEscape(error.message) + '</div>';
+                    orderEditorUpdateButtons();
+                });
+        }
+
+        function orderEditorAddSelectedProduct() {
+            if (!orderEditorState || !orderEditorState.ready || orderEditorState.busy) return;
+            const selectedValue = orderEditorProductSelect.value;
+            if (!selectedValue) return;
+
+            const parts = selectedValue.split(':');
+            const product = ORDER_EDITOR_PRODUCTS.find(function(option) {
+                return option.type === parts[0] && String(option.id) === parts[1];
+            });
+            if (!product) {
+                QToast('Gagal!', 'Produk atau racikan tidak ditemukan.', 'error');
+                return;
+            }
+
+            const existing = orderEditorState.items.find(function(item) {
+                return item.type === product.type && item.id === Number(product.id);
+            });
+            if (existing) {
+                existing.qty = Math.min(999, existing.qty + 1);
+            } else {
+                orderEditorState.items.push({
+                    type: product.type,
+                    id: Number(product.id),
+                    name: product.name,
+                    price: Number(product.price) || 0,
+                    qty: 1
+                });
+            }
+
+            orderEditorState.dirty = true;
+            $(orderEditorProductSelect).val('').trigger('change');
+            orderEditorRenderItems();
+        }
+
+        function orderEditorSave(showFeedback) {
+            if (!orderEditorState || !orderEditorState.ready || orderEditorState.busy) {
+                return Promise.reject(new Error('Pesanan belum siap disimpan.'));
+            }
+
+            orderEditorSyncQuantities();
+            if (orderEditorState.items.length === 0) {
+                QToast('Periksa pesanan', 'Tambahkan minimal satu item sebelum menyimpan.', 'warning');
+                return Promise.reject(new Error('Pesanan harus memiliki minimal satu item.'));
+            }
+
+            const state = orderEditorState;
+            state.busy = true;
+            orderEditorUpdateButtons();
+
+            return fetch('catalog-waiting-order-update.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    order_id: state.id,
+                    customer_id: state.customerId,
+                    items: state.items.map(function(item) {
+                        return { type: item.type, id: item.id, qty: item.qty };
+                    })
+                })
+            })
+                .then(function(response) {
+                    return response.json().then(function(data) {
+                        if (!response.ok || data.status !== 'success') {
+                            throw new Error(data.message || 'Gagal menyimpan perubahan pesanan.');
+                        }
+                        return data;
+                    });
+                })
+                .then(function(data) {
+                    state.dirty = false;
+                    const savedTotal = Number(data.total);
+                    state.total = Number.isFinite(savedTotal) ? savedTotal : state.total;
+                    refreshOrders();
+                    if (orderEditorState === state) {
+                        document.getElementById('orderEditorTotal').textContent = orderEditorFormatMoney(state.total);
+                    }
+                    if (showFeedback) QToast('Berhasil!', 'Perubahan pesanan berhasil disimpan.', 'success');
+                    return data;
+                })
+                .catch(function(error) {
+                    if (showFeedback) QToast('Gagal!', error.message || 'Tidak dapat menyimpan pesanan.', 'error');
+                    throw error;
+                })
+                .finally(function() {
+                    state.busy = false;
+                    if (orderEditorState === state) orderEditorUpdateButtons();
+                });
+        }
+
+        function orderEditorPay() {
+            if (!orderEditorState || !orderEditorState.ready || orderEditorPayPending) return;
+            orderEditorSyncQuantities();
+            const state = orderEditorState;
+            orderEditorPayPending = true;
+            orderEditorUpdateButtons();
+            const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches;
+            let receiptWindow = null;
+            let paymentCompleted = false;
+
+            QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + state.code + ' akan ditandai sebagai lunas.', {
+                confirmText: 'Bayar',
+                icon: 'fa-money-bill-wave',
+                confirmClass: 'q-confirm-btn-success',
+                iconClass: 'q-confirm-icon-success',
+                onConfirm: function() {
+                    if (orderEditorState === state) {
+                        receiptWindow = orderPaymentPrepareReceiptWindow(state.id, useSuccessSheet);
+                    }
+                }
+            })
+                .then(function(confirmed) {
+                    if (!confirmed || orderEditorState !== state) return null;
+                    const saveChanges = state.dirty ? orderEditorSave(false) : Promise.resolve();
+                    return saveChanges.then(function() {
+                        return fetch('order-pay.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ order_id: String(state.id) }).toString()
+                        });
+                    });
+                })
+                .then(function(response) {
+                    if (!response) return null;
+                    return response.json().then(function(data) {
+                        if (!response.ok || data.status !== 'success') {
+                            throw new Error(data.message || 'Gagal memproses pembayaran.');
+                        }
+                        return data;
+                    });
+                })
+                .then(function(result) {
+                    if (!result) return;
+                    if (orderEditorState === state) orderWaitingEditModalInstance.hide();
+                    paymentCompleted = true;
+                    orderPaymentComplete({
+                        id: state.id,
+                        code: state.code,
+                        total: state.total,
+                        useSuccessSheet: useSuccessSheet,
+                        receiptWindow: receiptWindow
+                    });
+                })
+                .catch(function(error) {
+                    if (!paymentCompleted) closeOrderPaymentReceiptWindow(receiptWindow);
+                    QToast('Gagal!', error.message || 'Tidak dapat memproses pembayaran.', 'error');
+                })
+                .finally(function() {
+                    orderEditorPayPending = false;
+                    orderEditorUpdateButtons();
+                });
+        }
+
+        document.getElementById('orderEditorAdd').addEventListener('click', orderEditorAddSelectedProduct);
+        document.getElementById('orderEditorSave').addEventListener('click', function() {
+            orderEditorSave(true).catch(function() {});
+        });
+        document.getElementById('orderEditorPay').addEventListener('click', orderEditorPay);
+        document.getElementById('orderEditorItems').addEventListener('click', function(event) {
+            const button = event.target.closest('[data-editor-action]');
+            if (!button || !orderEditorState || !orderEditorState.ready || orderEditorState.busy) return;
+            const index = Number(button.dataset.editorIndex);
+            const item = orderEditorState.items[index];
+            if (!item) return;
+
+            if (button.dataset.editorAction === 'increase') item.qty = Math.min(999, item.qty + 1);
+            if (button.dataset.editorAction === 'decrease') item.qty = Math.max(1, item.qty - 1);
+            if (button.dataset.editorAction === 'remove') orderEditorState.items.splice(index, 1);
+            orderEditorState.dirty = true;
+            orderEditorRenderItems();
+        });
+        document.getElementById('orderEditorItems').addEventListener('focusin', function(event) {
+            if (event.target.matches('[data-editor-quantity]')) event.target.select();
+        });
+        document.getElementById('orderEditorItems').addEventListener('input', function(event) {
+            if (!event.target.matches('[data-editor-quantity]') || !orderEditorState) return;
+            const index = Number(event.target.dataset.editorQuantity);
+            const item = orderEditorState.items[index];
+            const parsed = Number.parseInt(event.target.value, 10);
+            if (!item || event.target.value === '' || !Number.isFinite(parsed)) return;
+            item.qty = Math.min(999, Math.max(1, parsed));
+            orderEditorState.dirty = true;
+            orderEditorUpdateTotal();
+        });
+        document.getElementById('orderEditorItems').addEventListener('change', function(event) {
+            if (!event.target.matches('[data-editor-quantity]') || !orderEditorState) return;
+            const index = Number(event.target.dataset.editorQuantity);
+            const item = orderEditorState.items[index];
+            if (!item) return;
+            const parsed = Number.parseInt(event.target.value, 10);
+            item.qty = Math.min(999, Math.max(1, Number.isFinite(parsed) ? parsed : 1));
+            event.target.value = String(item.qty);
+            orderEditorState.dirty = true;
+            orderEditorUpdateTotal();
+        });
+        document.getElementById('orderWaitingEditModal').addEventListener('hidden.bs.modal', function() {
+            orderEditorRequestSequence++;
+            orderEditorState = null;
+        });
 
         function ecBuildOptions(selectedId) {
             let html = '<option value=""></option>';
@@ -604,8 +1191,13 @@ include '../../sessions/session.php';
         // Dipakai showDetail() untuk tahu apakah modal detail sedang dibuka
         let ecReturnToDetail = false;
 
-        function editCustomer(id, code, customerId) {
+        function editCustomer(id, code, customerId, status) {
+            if (status !== 'waiting') {
+                QToast('Tidak dapat diedit', 'Customer hanya dapat diubah pada pesanan waiting.', 'warning');
+                return;
+            }
             ecOrderId = id;
+            ecOrderStatus = status;
             ecReturnToDetail = false;
 
             let openEdit = function() {
@@ -652,6 +1244,10 @@ include '../../sessions/session.php';
         }
 
         function ecSave(forceNull) {
+            if (ecOrderStatus !== 'waiting') {
+                QToast('Tidak dapat diedit', 'Customer hanya dapat diubah pada pesanan waiting.', 'warning');
+                return;
+            }
             // Select kosong = hapus nama customer, jadi tidak perlu konfirmasi tambahan
             let value = forceNull ? null : ($('#ecSelect').val() || null);
 
@@ -719,10 +1315,8 @@ include '../../sessions/session.php';
 
                         let total = 0;
                         let html = `
-                <div class="order-info-badges mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-                    <!-- LEFT SIDE: chips -->
-                    <div class="d-flex flex-wrap gap-2">
+                <div class="order-info-badges">
+                    <div class="order-detail-chips">
                         <span class="od-chip oc-chip-code text-capitalize">
                             <i class="fas fa-file-invoice"></i> ${order.code}
                         </span>
@@ -745,12 +1339,12 @@ include '../../sessions/session.php';
                         </span>`}
                     </div>
 
-                    <!-- RIGHT SIDE -->
-                    <div class="d-flex align-items-center gap-2">
-                        <button class="ec-btn ec-btn-edit" onclick="editCustomer(${order.id}, '${order.code.replace(/'/g, "\\'")}', ${data.customer ? data.customer.id : 'null'})">
+                    <div class="order-detail-actions ${order.status_payment === 'waiting' ? 'has-edit' : 'is-paid'}">
+                        ${order.status_payment === 'waiting' ? `
+                        <button type="button" class="ec-btn ec-btn-edit" id="orderDetailEditCustomer">
                             <i class="fas fa-user-pen"></i> Edit Customer
-                        </button>
-                        <button class="btn btn-print text-white" onclick="printReceipt(${order.id})">
+                        </button>` : ''}
+                        <button type="button" class="btn btn-print text-white" onclick="printReceipt(${order.id})">
                             <i class="fas fa-print text-white"></i> Print
                         </button>
                     </div>
@@ -794,6 +1388,19 @@ include '../../sessions/session.php';
                 `;
 
                         container.innerHTML = html;
+                        if (order.status_payment === 'waiting') {
+                            const editButton = container.querySelector('#orderDetailEditCustomer');
+                            if (editButton) {
+                                editButton.addEventListener('click', function() {
+                                    editCustomer(
+                                        order.id,
+                                        order.code,
+                                        data.customer ? data.customer.id : null,
+                                        order.status_payment
+                                    );
+                                });
+                            }
+                        }
                     } else {
                         container.innerHTML = `
                 <div class="text-center text-danger py-4">

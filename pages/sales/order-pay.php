@@ -1,5 +1,6 @@
 <?php
     include '../../sessions/session.php';
+    require_once __DIR__ . '/order-payment-helper.php';
     header('Content-Type: application/json');
 
     if(!isset($_POST['order_id'])){
@@ -22,6 +23,10 @@
             FOR UPDATE
         ");
 
+        if(!$cek){
+            throw new Exception("Gagal memeriksa status pesanan");
+        }
+
         $order = $cek ? mysqli_fetch_assoc($cek) : null;
 
         if(!$order){
@@ -40,71 +45,18 @@
             exit;
         }
 
-        // Potong stok kantin HANYA saat pesanan benar-benar dibayar.
-        // Racikan (combo) mengurangi stok tiap bahan penyusunnya.
-        $detail = mysqli_query($conn, "
-            SELECT product_id, product_combo_id, qty
-            FROM order_details
-            WHERE order_id = $order_id
-        ");
-
-        while($detail && $row = mysqli_fetch_assoc($detail)){
-
-            // Detail racikan: product_id NULL -> potong tiap bahan penyusun
-            if($row['product_id'] === null){
-                $comboId  = (int)$row['product_combo_id'];
-                $comboQty = (int)$row['qty'];
-
-                if($comboId > 0 && $comboQty > 0){
-                    $ingq = mysqli_query($conn, "
-                        SELECT product_id, COALESCE(qty, 1) AS qty
-                        FROM product_combo_items
-                        WHERE combo_id = $comboId
-                    ");
-                    while($ingq && $ing = mysqli_fetch_assoc($ingq)){
-                        $pid  = (int)$ing['product_id'];
-                        $need = max(1, (int)$ing['qty']) * $comboQty;
-
-                        $bal = mysqli_fetch_assoc(mysqli_query($conn, "
-                            SELECT COALESCE(SUM(qty),0) v
-                            FROM sales_stock
-                            WHERE product_id = $pid
-                        "));
-                        $deduct = min($need, (int)$bal['v']);
-
-                        if($deduct > 0){
-                            mysqli_query($conn, "
-                                INSERT INTO sales_stock (product_id, qty, type)
-                                VALUES ($pid, -$deduct, 'sale')
-                            ");
-                        }
-                    }
-                }
-                continue;
-            }
-
-            $pid = (int)$row['product_id'];
-            $qty = (int)$row['qty'];
-
-            $bal = mysqli_fetch_assoc(mysqli_query($conn, "
-                SELECT COALESCE(SUM(qty),0) v
-                FROM sales_stock
-                WHERE product_id = $pid
-            "));
-            $deduct = min($qty, (int)$bal['v']);
-
-            if($deduct > 0){
-                mysqli_query($conn, "
-                    INSERT INTO sales_stock (product_id, qty, type)
-                    VALUES ($pid, -$deduct, 'sale')
-                ");
-            }
-        }
+        order_payment_deduct_stock($conn, $order_id);
 
         // Update status_payment
         $stmt = $conn->prepare("UPDATE orders SET status_payment='paid' WHERE id=?");
+        if(!$stmt){
+            throw new Exception("Gagal menyiapkan pembaruan status pesanan");
+        }
         $stmt->bind_param("i", $order_id);
-        $stmt->execute();
+        if(!$stmt->execute()){
+            throw new Exception("Gagal memperbarui status pesanan");
+        }
+        $stmt->close();
 
         $conn->commit();
 

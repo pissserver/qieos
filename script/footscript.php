@@ -526,7 +526,7 @@ if (!defined('BASE_URL')) {
         var title = 'Pesan baru dari ' + (latest.sender_name || 'Pengguna');
         var body = latest.message || '';
         if (body.indexOf('[ORDER_REVISI]') === 0) {
-            body = 'Permintaan revisi pesanan';
+            body = 'Pesan terkait pesanan';
         } else if (body.indexOf('[ORDER_CANCELLED:') === 0) {
             body = 'Pesanan telah dibatalkan';
         }

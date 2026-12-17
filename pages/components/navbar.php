@@ -67,19 +67,14 @@ if (!defined('BASE_URL')) {
         </div>
 
         <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
-        
-        <!-- CART -->
-        <div
-            class="premium-action-btn"
-            onclick="openCart()">
 
-            <i class="fas fa-shopping-cart"></i>
-
-            <span id="cart-count"
-                class="cart-badge d-none">
-                0
-            </span>
-        </div>
+        <?php if (!empty($catalogCartEnabled)) { ?>
+        <button type="button" class="premium-action-btn catalog-navbar-cart d-none d-xl-flex"
+            data-bs-toggle="modal" data-bs-target="#cartModal" aria-label="Buka keranjang">
+            <i class="fas fa-shopping-cart" aria-hidden="true"></i>
+            <span id="cart-count-desktop" class="cart-badge d-none" aria-live="polite">0</span>
+        </button>
+        <?php } ?>
 
         <!-- OMZET -->
         <?php
@@ -122,7 +117,7 @@ if (!defined('BASE_URL')) {
                 </span>
 
                 <div class="omzet-value">
-                    Rp <span id="omzet-today">0</span>
+                    Rp <span id="omzet-today" class="omzet-today-value">0</span>
                 </div>
 
             </div>
@@ -483,75 +478,6 @@ if (!defined('BASE_URL')) {
 })();
 </script>
 
-<!-- Modal Cart -->
-<div class="modal fade" id="cartModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header cart-modal-header">
-                <h5 class="mb-0 cart-modal-title"><i class="fas fa-shopping-cart"></i> Keranjang</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-
-            <div class="modal-body">
-                <!-- CUSTOMER (opsional, kalau kosong berarti null) -->
-                <div class="cart-customer" id="cartCustomerBox">
-                    <div class="cc-glow"></div>
-
-                    <div class="cc-head">
-                        <span class="cc-icon"><i class="fas fa-user"></i></span>
-                        <div class="cc-head-text">
-                            <div class="cc-title">Nama Customer</div>
-                            <div class="cc-sub">Opsional &mdash; kosongkan untuk pesanan tanpa nama</div>
-                        </div>
-                    </div>
-
-                    <div class="cc-body">
-                        <select id="cartCustomerSelect" class="cc-select" aria-label="Pilih customer">
-                            <option value=""></option>
-                        </select>
-                    </div>
-
-                    <div class="cc-selected" id="cartCustomerSelected" style="display:none;">
-                        <span class="cc-sel-avatar"><i class="fas fa-user-check"></i></span>
-                        <div class="cc-sel-text">
-                            <div class="cc-sel-name" id="cartCustomerName">&mdash;</div>
-                            <div class="cc-sel-phone" id="cartCustomerPhone"></div>
-                        </div>
-                    </div>
-
-                    <div class="cc-hint" id="cartCustomerEmpty">
-                        <i class="fas fa-circle-info"></i>
-                        Belum ada customer terdaftar.
-                        <a href="<?php echo BASE_URL; ?>/pages/master/master-customer.php" target="_blank" rel="noopener">Tambah di Master Customer</a>
-                    </div>
-                </div>
-
-                <div id="cart-items" class="cart-container"></div>
-            </div>
-
-            <div class="modal-footer cart-footer">
-                <!-- TOTAL -->
-                <div class="cart-total-box">
-                    <div class="total-label">
-                        <i class="fas fa-receipt me-1"></i> Total keseluruhan:
-                    </div>
-
-                    <div class="total-value">
-                        <i class="fas fa-money-bill-wave"></i>&nbsp;
-                        Rp <span id="cart-total">0</span>
-                    </div>
-                </div>
-
-                <!-- BUTTON -->
-                <button class="btn btn-checkout" onclick="checkout()">
-                    Pesan <i class="fas fa-shopping-bag ms-1"></i>
-                </button>
-
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Modal Detail Racikan (Combine) -->
 <div class="modal fade" id="comboDetailModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -679,15 +605,6 @@ if (!defined('BASE_URL')) {
             item.photo = '';
         }
     });
-
-    let cartModalInstance = null;
-
-    function openCart() {
-        if (!cartModalInstance) {
-            cartModalInstance = new bootstrap.Modal(document.getElementById('cartModal'));
-        }
-        cartModalInstance.show();
-    }
 
     // ==========================================================
     // CUSTOMER DI KERANJANG (opsional)
@@ -862,13 +779,19 @@ if (!defined('BASE_URL')) {
     }
 
     function updateCart() {
+        if (!document.getElementById('cart-items')) return;
+
         localStorage.setItem('cart', JSON.stringify(cart));
 
         let count = cart.length;
         let total = 0;
         let html = '';
 
-        const cartBadge = document.getElementById('cart-count');
+        const cartBadges = [
+            document.getElementById('cart-count'),
+            document.getElementById('cart-count-desktop')
+        ].filter(Boolean);
+        const cartNavTotal = document.getElementById('catalog-cart-total');
 
         // form customer disembunyikan saat keranjang kosong
         const ccBox = document.getElementById('cartCustomerBox');
@@ -884,17 +807,17 @@ if (!defined('BASE_URL')) {
 
                 <h5>Keranjang kosong</h5>
                 <p>Yuk tambahkan produk ke keranjang kamu</p>
-                <a href="${BASE_URL}/pages/sales/catalog.php" class="btn btn-primary mt-2">
-                    Mulai Belanja
-                </a>
             </div>
             `;
 
             document.getElementById('cart-items').innerHTML = html;
 
             // 🔴 badge disembunyikan
-            cartBadge.innerText = 0;
-            cartBadge.classList.add('d-none');
+            cartBadges.forEach(badge => {
+                badge.innerText = 0;
+                badge.classList.add('d-none');
+            });
+            if (cartNavTotal) cartNavTotal.innerText = '0';
 
             // ❌ sembunyikan footer
             document.querySelector('.cart-footer').style.display = 'none';
@@ -965,9 +888,9 @@ if (!defined('BASE_URL')) {
                             Rp ${subtotal.toLocaleString()}
                         </div>
 
-                        <div class="remove-btn" onclick="removeItem(${index})">
+                        <button type="button" class="remove-btn" onclick="removeItem(${index})" aria-label="Hapus item dari keranjang">
                             <i class="fas fa-trash"></i>
-                        </div>
+                        </button>
                     </div>
 
                 </div>
@@ -975,18 +898,15 @@ if (!defined('BASE_URL')) {
         });
 
         // 🔥 UPDATE BADGE (TOTAL QTY)
-        cartBadge.innerText = count > 99 ? '99+' : count;
-
-        // tampilkan badge kalau ada isi
-        if (count > 0) {
-            cartBadge.classList.remove('d-none');
-        } else {
-            cartBadge.classList.add('d-none');
-        }
+        cartBadges.forEach(badge => {
+            badge.innerText = count > 99 ? '99+' : count;
+            badge.classList.toggle('d-none', count === 0);
+        });
 
         // render cart
         document.getElementById('cart-items').innerHTML = html;
         document.getElementById('cart-total').innerText = total.toLocaleString();
+        if (cartNavTotal) cartNavTotal.innerText = total.toLocaleString('id-ID');
     }
 
     function changeQty(index, change) {
@@ -1012,11 +932,20 @@ if (!defined('BASE_URL')) {
     };
 
     // Checkout
-    function checkout() {
+    function checkout(paymentType) {
         if (cart.length === 0) {
             QToast('Keranjang kosong', '', 'warning');
             return;
         }
+
+        paymentType = paymentType === 'debt' ? 'debt' : 'paid';
+        let checkoutButtons = Array.from(document.querySelectorAll('#cartModal .btn-checkout, #cartModal .btn-debt'));
+        if (checkoutButtons.some(button => button.disabled)) return;
+        let checkoutButtonHtml = checkoutButtons.map(button => button.innerHTML);
+        checkoutButtons.forEach(button => {
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Memproses...';
+        });
 
         fetch(BASE_URL + '/pages/checkout.php', {
                 method: 'POST',
@@ -1026,24 +955,40 @@ if (!defined('BASE_URL')) {
                 // customer_id null = pesanan tanpa nama customer
                 body: JSON.stringify({
                     cart: cart,
-                    customer_id: cartCustomer ? cartCustomer.id : null
+                    customer_id: cartCustomer ? cartCustomer.id : null,
+                    payment_type: paymentType
                 })
             })
             .then(res => res.json())
             .then(res => {
                 if (res.status === 'success') {
+                    let mobileReceiptDetails = null;
 
-                    QToast('Berhasil!', 'Pesanan berhasil dibuat', 'success');
+                    if (paymentType === 'debt') {
+                        QToast('Pesanan masuk ke data Debt', 'Status pesanan menunggu pembayaran.', 'success');
+                    } else {
+                        const receiptUrl = BASE_URL + `/pages/receipt.php?id=${res.order_id}`;
+                        const useSuccessSheet = window.matchMedia('(max-width: 1199.98px)').matches &&
+                            typeof window.showCatalogPaymentSuccess === 'function';
 
-                    const receiptUrl = BASE_URL + `/pages/receipt.php?id=${res.order_id}`;
-                    window.open(receiptUrl, '_blank');
+                        if (useSuccessSheet) {
+                            mobileReceiptDetails = {
+                                code: res.order_code || res.order_id,
+                                total: res.total,
+                                receiptUrl: receiptUrl
+                            };
+                        } else {
+                            QToast('Berhasil!', 'Pesanan berhasil dibuat dan terbayar.', 'success');
+                            window.open(receiptUrl, '_blank');
 
-                    if (navigator.share) {
-                        navigator.share({
-                            title: 'Struk Pembelian',
-                            text: 'Berikut struk pembelian',
-                            url: receiptUrl
-                        });
+                            if (navigator.share) {
+                                navigator.share({
+                                    title: 'Struk Pembelian',
+                                    text: 'Berikut struk pembelian',
+                                    url: receiptUrl
+                                });
+                            }
+                        }
                     }
 
                     // reset cart
@@ -1055,13 +1000,25 @@ if (!defined('BASE_URL')) {
                     setCartCustomer('');
 
                     let modal = bootstrap.Modal.getInstance(document.getElementById('cartModal'));
-                    modal.hide();
+                    if (modal) modal.hide();
 
                     // kasih tahu halaman lain (mis. daftar pesanan) tanpa perlu refresh
                     notifyOrderCreated(res.order_id);
-                    if (typeof syncStock === 'function') syncStock();
+                    if (paymentType === 'paid' && typeof syncStock === 'function') syncStock();
+                    if (mobileReceiptDetails) window.showCatalogPaymentSuccess(mobileReceiptDetails);
+                } else {
+                    QToast('Gagal!', res.message || 'Pesanan tidak dapat diproses.', 'error');
                 }
             })
+            .catch(() => {
+                QToast('Gagal!', 'Terjadi kesalahan saat memproses pesanan.', 'error');
+            })
+            .finally(() => {
+                checkoutButtons.forEach((button, index) => {
+                    button.disabled = false;
+                    button.innerHTML = checkoutButtonHtml[index];
+                });
+            });
     }
 
     // Broadcast "ada pesanan baru" ke tab ini + tab lain.
@@ -1086,15 +1043,15 @@ if (!defined('BASE_URL')) {
         fetch(BASE_URL + '/pages/components/data/get-omzet.php')
             .then(res => res.json())
             .then(data => {
-                const el = document.getElementById('omzet-today');
+                document.querySelectorAll('.omzet-today-value').forEach(el => {
+                    el.style.transform = "scale(1.08)";
+                    el.style.transition = "0.2s";
 
-                el.style.transform = "scale(1.2)";
-                el.style.transition = "0.2s";
-
-                setTimeout(() => {
-                    el.innerText = data.omzet.toLocaleString('id-ID');
-                    el.style.transform = "scale(1)";
-                }, 150);
+                    setTimeout(() => {
+                        el.innerText = data.omzet.toLocaleString('id-ID');
+                        el.style.transform = "scale(1)";
+                    }, 150);
+                });
             });
     }
 
@@ -1108,6 +1065,7 @@ if (!defined('BASE_URL')) {
 <script>
     function animateValue(id, end, duration = 800) {
         const obj = document.getElementById(id);
+        if (!obj) return;
         let startTimestamp = null;
 
         function step(timestamp) {
@@ -1134,6 +1092,7 @@ if (!defined('BASE_URL')) {
     // dari PHP
     let omzet = <?php echo $omzet; ?>;
     animateValue("omzet-today", omzet, 800); // cepat & smooth
+    animateValue("omzet-today-mobile", omzet, 800);
 </script>
 <?php } ?>
 
@@ -1233,7 +1192,7 @@ if (!defined('BASE_URL')) {
 })();
 </script>
 
-<!-- STOCK NOTIFICATION: Dropdown + Toast -->
+<!-- STOCK NOTIFICATION DROPDOWN -->
 <div class="stock-notif-dropdown" id="stockNotifDropdown" aria-hidden="true">
     <div class="snd-header">
         <div class="snd-header-left">
@@ -1250,12 +1209,6 @@ if (!defined('BASE_URL')) {
     </div>
 </div>
 
-<div class="stock-alert" id="stockToast" aria-hidden="true">
-    <div class="sta-icon"><i class="fas fa-triangle-exclamation"></i></div>
-    <div class="sta-track"><div class="sta-runner" id="stockToastText"></div></div>
-    <button type="button" class="sta-close" id="stockToastClose" aria-label="Tutup"><i class="fas fa-times"></i></button>
-</div>
-
 <script>
 (function(){
     var btns = document.querySelectorAll('.stock-notif-btn');
@@ -1263,10 +1216,6 @@ if (!defined('BASE_URL')) {
     var sndSubtitle = document.getElementById('sndSubtitle');
     var sndCount = document.getElementById('sndCount');
     var sndBody = document.getElementById('sndBody');
-    var toast = document.getElementById('stockToast');
-    var toastText = document.getElementById('stockToastText');
-    var toastTimer = null;
-    var dismissedUntil = 0;
     var activeBtn = null;
 
     var roleLabel = '<?php echo $user['role'] === 'staff kasir' ? 'Stok kantin menipis/ habis' : 'Stok gudang menipis/ habis'; ?>';
@@ -1306,56 +1255,8 @@ if (!defined('BASE_URL')) {
         sndBody.innerHTML = html;
     }
 
-    function buildAlertText(items){
-        var habis = items.filter(function(i){ return i.status === 'habis'; });
-        var menipis = items.filter(function(i){ return i.status === 'menipis'; });
-        var seg = [];
-        if(habis.length){
-            seg.push('<span class="sta-badge"><i class="fas fa-circle-xmark"></i> <b>' + habis.length + ' produk habis</b></span> ' + habis.map(function(i){ return '<span class="sta-prod">' + escapeHtml(i.name) + '</span> (sisa ' + i.stock + ')'; }).join(' &nbsp;&bull;&nbsp; '));
-        }
-        if(menipis.length){
-            seg.push('<span class="sta-badge"><i class="fas fa-triangle-exclamation"></i> <b>' + menipis.length + ' produk menipis</b></span> ' + menipis.map(function(i){ return '<span class="sta-prod">' + escapeHtml(i.name) + '</span> (sisa ' + i.stock + ')'; }).join(' &nbsp;&bull;&nbsp; '));
-        }
-        return seg.join(' &nbsp;&nbsp;&nbsp; ');
-    }
-
-    function syncToastMarqueeSpeed(){
-        var message = toastText.querySelector('.sta-msg');
-        if(!message) return;
-
-        // Keep the ticker's pixel speed consistent regardless of message length.
-        var distance = message.getBoundingClientRect().width;
-        var duration = Math.max(24, distance / 18);
-        toastText.style.animationDuration = duration + 's';
-    }
-
-    function showToast(items){
-        if(!items || !items.length){ hideToast(); return; }
-        if(Date.now() < dismissedUntil) return;
-        var txt = buildAlertText(items);
-        toastText.innerHTML = '<span class="sta-msg">' + txt + '</span><span class="sta-msg">' + txt + '</span>';
-        toast.classList.add('show');
-        syncToastMarqueeSpeed();
-        toast.setAttribute('aria-hidden', 'false');
-        if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
-    }
-
-    function hideToast(){
-        toast.classList.remove('show');
-        toast.setAttribute('aria-hidden', 'true');
-        if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
-        try{
-            var mc = document.querySelector('main.content');
-            if(mc) mc.classList.remove('has-stock-alert');
-        }catch(e){}
-    }
-
     function update(items){
         var count = items.length;
-        try{
-            var mc = document.querySelector('main.content');
-            if(mc) mc.classList.toggle('has-stock-alert', count > 0);
-        }catch(e){}
         if(count > 0){
             document.querySelectorAll('.stock-notif-badge').forEach(function(b){
                 b.textContent = count > 99 ? '99+' : count;
@@ -1365,7 +1266,6 @@ if (!defined('BASE_URL')) {
                 r.classList.remove('d-none');
             });
             btns.forEach(function(b){ b.classList.add('has-critical'); });
-            showToast(items);
         } else {
             document.querySelectorAll('.stock-notif-badge').forEach(function(b){
                 b.classList.add('d-none');
@@ -1374,18 +1274,12 @@ if (!defined('BASE_URL')) {
                 r.classList.add('d-none');
             });
             btns.forEach(function(b){ b.classList.remove('has-critical'); });
-            hideToast();
         }
 
         sndSubtitle.textContent = roleLabel;
         sndCount.textContent = count;
         renderList(items);
     }
-
-    document.getElementById('stockToastClose').addEventListener('click', function(){
-        dismissedUntil = Date.now() + 10 * 60 * 1000;
-        hideToast();
-    });
 
     function setDropdownPos(btn){
         var r = btn.getBoundingClientRect();
@@ -1423,7 +1317,6 @@ if (!defined('BASE_URL')) {
 
     window.addEventListener('resize', function(){
         if(dropdown.classList.contains('open') && activeBtn) setDropdownPos(activeBtn);
-        if(toast.classList.contains('show')) syncToastMarqueeSpeed();
     });
 
     document.addEventListener('scroll', function(){
