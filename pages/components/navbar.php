@@ -935,11 +935,20 @@ if (!defined('BASE_URL')) {
     };
 
     // Checkout
-    function checkout() {
+    function checkout(paymentType) {
         if (cart.length === 0) {
             QToast('Keranjang kosong', '', 'warning');
             return;
         }
+
+        paymentType = paymentType === 'debt' ? 'debt' : 'paid';
+        let checkoutButtons = Array.from(document.querySelectorAll('#cartModal .btn-checkout, #cartModal .btn-debt'));
+        if (checkoutButtons.some(button => button.disabled)) return;
+        let checkoutButtonHtml = checkoutButtons.map(button => button.innerHTML);
+        checkoutButtons.forEach(button => {
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Memproses...';
+        });
 
         fetch(BASE_URL + '/pages/checkout.php', {
                 method: 'POST',
@@ -949,24 +958,28 @@ if (!defined('BASE_URL')) {
                 // customer_id null = pesanan tanpa nama customer
                 body: JSON.stringify({
                     cart: cart,
-                    customer_id: cartCustomer ? cartCustomer.id : null
+                    customer_id: cartCustomer ? cartCustomer.id : null,
+                    payment_type: paymentType
                 })
             })
             .then(res => res.json())
             .then(res => {
                 if (res.status === 'success') {
 
-                    QToast('Berhasil!', 'Pesanan berhasil dibuat', 'success');
+                    if (paymentType === 'debt') {
+                        QToast('Pesanan masuk ke data Debt', 'Status pesanan menunggu pembayaran.', 'success');
+                    } else {
+                        QToast('Berhasil!', 'Pesanan berhasil dibuat dan terbayar.', 'success');
+                        const receiptUrl = BASE_URL + `/pages/receipt.php?id=${res.order_id}`;
+                        window.open(receiptUrl, '_blank');
 
-                    const receiptUrl = BASE_URL + `/pages/receipt.php?id=${res.order_id}`;
-                    window.open(receiptUrl, '_blank');
-
-                    if (navigator.share) {
-                        navigator.share({
-                            title: 'Struk Pembelian',
-                            text: 'Berikut struk pembelian',
-                            url: receiptUrl
-                        });
+                        if (navigator.share) {
+                            navigator.share({
+                                title: 'Struk Pembelian',
+                                text: 'Berikut struk pembelian',
+                                url: receiptUrl
+                            });
+                        }
                     }
 
                     // reset cart
@@ -982,9 +995,20 @@ if (!defined('BASE_URL')) {
 
                     // kasih tahu halaman lain (mis. daftar pesanan) tanpa perlu refresh
                     notifyOrderCreated(res.order_id);
-                    if (typeof syncStock === 'function') syncStock();
+                    if (paymentType === 'paid' && typeof syncStock === 'function') syncStock();
+                } else {
+                    QToast('Gagal!', res.message || 'Pesanan tidak dapat diproses.', 'error');
                 }
             })
+            .catch(() => {
+                QToast('Gagal!', 'Terjadi kesalahan saat memproses pesanan.', 'error');
+            })
+            .finally(() => {
+                checkoutButtons.forEach((button, index) => {
+                    button.disabled = false;
+                    button.innerHTML = checkoutButtonHtml[index];
+                });
+            });
     }
 
     // Broadcast "ada pesanan baru" ke tab ini + tab lain.

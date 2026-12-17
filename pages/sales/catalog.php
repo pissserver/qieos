@@ -36,6 +36,33 @@ if($cq){
         ];
     }
 }
+
+$catalogOrderProducts = [];
+foreach ($items as $item) {
+    $itemId = (string) $item['id'];
+    $isCombo = !empty($item['is_combo']);
+    $catalogOrderProducts[] = [
+        'id' => $isCombo ? (int) substr($itemId, 1) : (int) $itemId,
+        'type' => $isCombo ? 'combo' : 'product',
+        'name' => $item['name'],
+        'price' => (int) round((float) $item['sell_price']),
+        'category' => $item['category'],
+    ];
+}
+
+$catalogCustomers = [];
+$catalogCustomerLoadFailed = false;
+if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
+    $customerQuery = $conn->query("SELECT id, name FROM customers WHERE deleted_at IS NULL ORDER BY name ASC");
+    if ($customerQuery) {
+        while ($customer = $customerQuery->fetch_assoc()) {
+            $catalogCustomers[] = $customer;
+        }
+    } else {
+        error_log("Gagal memuat customer untuk editor katalog: " . $conn->error);
+        $catalogCustomerLoadFailed = true;
+    }
+}
 ?>
 
 <!doctype html>
@@ -89,9 +116,12 @@ if($cq){
                                 </div>
                             </div>
                             <div class="cc-hint" id="cartCustomerEmpty">
-                                <i class="fas fa-circle-info"></i>
-                                Belum ada customer terdaftar.
-                                <a href="<?php echo BASE_URL; ?>/pages/master/master-customer.php" target="_blank" rel="noopener">Tambah di Master Customer</a>
+                                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                                <span class="cc-hint-copy">Jika belum ada nama customer, tambahkan lewat menu Master.</span>
+                                <a class="cc-master-link" href="<?php echo BASE_URL; ?>/pages/master/master-customer.php" target="_blank" rel="noopener" aria-label="Buka Master Customer">
+                                    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                    <span>Master</span>
+                                </a>
                             </div>
                         </div>
 
@@ -108,9 +138,14 @@ if($cq){
                                 Rp <span id="cart-total">0</span>
                             </div>
                         </div>
-                        <button class="btn btn-checkout" onclick="checkout()">
-                            Pesan <i class="fas fa-shopping-bag ms-1"></i>
-                        </button>
+                        <div class="cart-checkout-actions">
+                            <button type="button" class="btn btn-checkout" onclick="checkout('paid')">
+                                Pesan <i class="fas fa-shopping-bag ms-1"></i>
+                            </button>
+                            <button type="button" class="btn btn-debt" onclick="checkout('debt')">
+                                <i class="fas fa-hourglass-half me-1" aria-hidden="true"></i> Debt
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -129,6 +164,84 @@ if($cq){
                 <span class="catalog-cart-nav-action">Lihat keranjang <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
             </button>
         </nav>
+
+        <div class="modal fade" id="catalogWaitingModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable catalog-waiting-dialog">
+                <div class="modal-content catalog-waiting-content">
+                    <div class="catalog-waiting-header">
+                        <span class="catalog-waiting-handle" aria-hidden="true"></span>
+                        <div class="catalog-waiting-heading">
+                            <button type="button" class="catalog-waiting-back" id="catalogWaitingBack" onclick="showCatalogWaitingList()" aria-label="Kembali ke daftar pesanan" hidden>
+                                <i class="fas fa-arrow-left"></i>
+                            </button>
+                            <span class="catalog-waiting-icon"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span>
+                            <div>
+                                <h5 id="catalogWaitingTitle">Pesanan Menunggu</h5>
+                                <p id="catalogWaitingSubtitle">Pesanan yang belum dibayar</p>
+                            </div>
+                            <span class="catalog-waiting-count" id="catalogWaitingCount" aria-label="Jumlah pesanan menunggu">0</span>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body catalog-waiting-body">
+                        <div class="catalog-waiting-list" id="catalogWaitingList">
+                            <div class="catalog-waiting-state"><i class="fas fa-spinner fa-spin"></i> Memuat pesanan...</div>
+                        </div>
+                        <section class="catalog-order-editor" id="catalogOrderEditor" hidden>
+                            <div class="catalog-editor-summary" id="catalogEditorSummary"></div>
+                            <div class="catalog-editor-customer">
+                                <label for="catalogOrderCustomerSelect">Nama customer</label>
+                                <select id="catalogOrderCustomerSelect" aria-label="Ubah customer pesanan">
+                                    <option value="">Tanpa customer</option>
+                                    <?php foreach ($catalogCustomers as $customer): ?>
+                                    <option value="<?= (int) $customer['id']; ?>">
+                                        <?= htmlspecialchars($customer['name'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php if ($catalogCustomerLoadFailed): ?>
+                                <small class="catalog-editor-customer-error">Daftar customer gagal dimuat. Customer pesanan lama tetap dipertahankan.</small>
+                                <?php endif; ?>
+                            </div>
+                            <div class="catalog-editor-add">
+                                <label for="catalogOrderProductSelect">Tambah produk atau racikan</label>
+                                <div class="catalog-editor-add-row">
+                                    <select id="catalogOrderProductSelect" aria-label="Pilih produk untuk ditambahkan">
+                                        <option value=""></option>
+                                        <?php foreach ($catalogOrderProducts as $product): ?>
+                                        <option value="<?= htmlspecialchars($product['type'] . ':' . $product['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                            <?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8'); ?> — Rp <?= number_format($product['price'], 0, ',', '.'); ?>
+                                        </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="button" id="catalogOrderAddProduct" class="catalog-editor-add-button">
+                                        <i class="fas fa-plus" aria-hidden="true"></i><span>Tambah</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="catalog-editor-items" id="catalogEditorItems"></div>
+                        </section>
+                    </div>
+                    <div class="catalog-waiting-footer" id="catalogWaitingFooter">
+                        <a href="<?php echo BASE_URL; ?>/pages/sales/order.php">Kelola semua pesanan <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="catalog-editor-footer" id="catalogEditorFooter" hidden>
+                        <div class="catalog-editor-total">
+                            <span>Total pesanan</span>
+                            <strong id="catalogEditorTotal">Rp 0</strong>
+                        </div>
+                        <div class="catalog-editor-actions">
+                            <button type="button" class="catalog-editor-save" id="catalogEditorSave">
+                                <i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan
+                            </button>
+                            <button type="button" class="catalog-editor-pay" id="catalogEditorPay">
+                                <i class="fas fa-check" aria-hidden="true"></i> Bayar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
         <?php } ?>
 
         <?php $catDefs = [
@@ -154,8 +267,15 @@ if($cq){
                     </div>
                     <div class="ch-text">
                         <div class="ch-title">Katalog Produk</div>
-                        <div class="ch-sub">Kelola menu produk yang siap dijual</div>
+                        <div class="ch-sub">Kelola produk siap dijual</div>
                     </div>
+                    <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+                    <button type="button" class="catalog-waiting-trigger" data-bs-toggle="modal" data-bs-target="#catalogWaitingModal" onclick="loadCatalogWaitingOrders()" aria-label="Tampilkan pesanan debt" title="Pesanan debt">
+                        <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+                        <span class="catalog-waiting-badge" id="catalogWaitingBadge" hidden>0</span>
+                    </button>
+                    <span class="visually-hidden" id="catalogWaitingStatus" role="status" aria-live="polite" aria-atomic="true"></span>
+                    <?php } ?>
                 </div>
 
                 <div class="ch-tools">
@@ -204,7 +324,7 @@ if($cq){
             <div id="product-list" class="product-grid">
 
                 <?php $index = 0; $isCombo = false; $catName = ''; ?>
-                <?php foreach($items as $row): $isCombo = !empty($row['is_combo']); $catName = strtolower($row['category']); ?>
+                <?php foreach($items as $row): $isCombo = !empty($row['is_combo']); $catName = strtolower($row['category']); $tracksStock = !$isCombo && $catName !== 'additional'; $outOfStock = $tracksStock && (int)$row['stock'] <= 0; ?>
 
                 <div class="product-item"
                     data-index="<?php echo $index++; ?>"
@@ -222,9 +342,7 @@ if($cq){
                                 <img src="../../assets/img/products/<?php echo $row['photo']; ?>"
                                     class="product-img" loading="lazy" decoding="async">
                             <?php else: ?>
-                                <div class="product-img product-img-empty">
-                                    <i class="fas fa-box-open"></i>
-                                </div>
+                                <div class="product-img product-img-empty" aria-hidden="true"><?php echo htmlspecialchars(strtoupper(substr(trim($row['name']), 0, 2)), ENT_QUOTES, 'UTF-8'); ?></div>
                             <?php endif; ?>
 
                             <?php if(!$isCombo): ?>
@@ -308,11 +426,10 @@ if($cq){
                             <!-- ACTION ROW: QTY + BUTTON -->
                             <div class="action-row">
 
-                                <?php if($isCombo || $row['stock'] > 0 || $catName === 'additional'): ?>
-
-                                    <?php if($catName !== 'additional'): ?>
-                                    <div class="qty-mini">
-                                        <button class="qty-mini-btn"
+                                <?php if($catName !== 'additional'): ?>
+                                    <div class="qty-mini<?= $outOfStock ? ' is-disabled' : ''; ?>" data-stock-control="<?= $tracksStock ? 'true' : 'false'; ?>">
+                                        <button type="button" class="qty-mini-btn"
+                                            <?= $outOfStock ? 'disabled' : ''; ?>
                                             onclick="decreaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-minus"></i>
                                         </button>
@@ -326,20 +443,24 @@ if($cq){
                                             inputmode="numeric"
                                             pattern="[0-9]*"
                                             autocomplete="off"
+                                            <?= $outOfStock ? 'disabled' : ''; ?>
                                             aria-label="Jumlah <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
                                             onfocus="this.select()"
                                             oninput="syncQty('<?php echo $row['id']; ?>', this)"
                                             onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
 
-                                        <button class="qty-mini-btn qty-mini-plus"
+                                        <button type="button" class="qty-mini-btn qty-mini-plus"
+                                            <?= $outOfStock ? 'disabled' : ''; ?>
                                             onclick="increaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-plus"></i>
                                         </button>
                                     </div>
-                                    <?php endif; ?>
+                                <?php endif; ?>
 
-                                    <button
-                                        class="btn-add"
+                                    <button type="button"
+                                        class="btn-add<?= $outOfStock ? ' btn-disabled' : ''; ?>"
+                                        <?= $tracksStock ? 'data-stock-add="true"' : ''; ?>
+                                        <?= $outOfStock ? 'disabled' : ''; ?>
                                         onclick="addToCart(
                                             this,
                                             '<?php echo $row['id']; ?>',
@@ -347,24 +468,9 @@ if($cq){
                                             '<?php echo $row['sell_price']; ?>',
                                             '<?php echo $row['category']; ?>'
                                         )">
-                                        <i class="fas fa-cart-plus"></i>
-                                        <span>Tambah</span>
+                                        <i class="fas <?= $outOfStock ? 'fa-ban' : 'fa-cart-plus'; ?>"></i>
+                                        <span><?= $outOfStock ? 'Habis' : 'Tambah'; ?></span>
                                     </button>
-
-                                <?php else: ?>
-
-                                    <div class="qty-mini" style="opacity:0.5;pointer-events:none">
-                                        <span class="qty-mini-btn"><i class="fas fa-minus"></i></span>
-                                        <span class="qty-mini-input">0</span>
-                                        <span class="qty-mini-btn"><i class="fas fa-plus"></i></span>
-                                    </div>
-
-                                    <button class="btn-add btn-disabled" disabled>
-                                        <i class="fas fa-ban"></i>
-                                        <span>Habis</span>
-                                    </button>
-
-                                <?php endif; ?>
 
                             </div>
 
@@ -378,44 +484,33 @@ if($cq){
                             </div>
 
                             <div class="mobile-act-row">
-                                <?php if($isCombo || $row['stock'] > 0 || $catName === 'additional'): ?>
-
-                                    <?php if($catName !== 'additional'): ?>
-                                    <div class="mobile-qty">
-                                        <button class="mobile-qty-btn" onclick="decreaseQty('<?php echo $row['id']; ?>')">
+                                <?php if($catName !== 'additional'): ?>
+                                    <div class="mobile-qty<?= $outOfStock ? ' is-disabled' : ''; ?>" data-stock-control="<?= $tracksStock ? 'true' : 'false'; ?>">
+                                        <button type="button" class="mobile-qty-btn" <?= $outOfStock ? 'disabled' : ''; ?> onclick="decreaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-minus"></i>
                                         </button>
                                         <input type="text" id="mqty-<?php echo $row['id']; ?>" value="0"
                                             class="mobile-qty-val" data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>"
                                             inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+                                            <?= $outOfStock ? 'disabled' : ''; ?>
                                             aria-label="Jumlah <?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
                                             onfocus="this.select()"
                                             oninput="syncQty('<?php echo $row['id']; ?>', this)"
                                             onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
-                                        <button class="mobile-qty-btn mobile-qty-plus" onclick="increaseQtyMobile('<?php echo $row['id']; ?>')">
+                                        <button type="button" class="mobile-qty-btn mobile-qty-plus" <?= $outOfStock ? 'disabled' : ''; ?> onclick="increaseQtyMobile('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-plus"></i>
                                         </button>
                                     </div>
-                                    <?php endif; ?>
-
-                                    <button class="mobile-add-btn"
-                                        onclick="addToCartMobile(this,'<?php echo $row['id']; ?>','<?php echo addslashes($row['name']); ?>','<?php echo $row['sell_price']; ?>','<?php echo $row['category']; ?>')">
-                                        <i class="fas fa-cart-plus"></i>
-                                        <span>Tambah</span>
-                                    </button>
-
-                                <?php else: ?>
-
-                                    <div class="mobile-qty" style="opacity:0.4;pointer-events:none">
-                                        <span class="mobile-qty-btn"><i class="fas fa-minus"></i></span>
-                                        <span class="mobile-qty-val">0</span>
-                                        <span class="mobile-qty-btn"><i class="fas fa-plus"></i></span>
-                                    </div>
-                                    <button class="mobile-add-btn mobile-add-disabled" disabled>
-                                        <i class="fas fa-ban"></i> Habis
-                                    </button>
-
                                 <?php endif; ?>
+
+                                    <button type="button" class="mobile-add-btn<?= $outOfStock ? ' mobile-add-disabled' : ''; ?>"
+                                        <?= $tracksStock ? 'data-stock-add="true"' : ''; ?>
+                                        <?= $outOfStock ? 'disabled' : ''; ?>
+                                        onclick="addToCartMobile(this,'<?php echo $row['id']; ?>','<?php echo addslashes($row['name']); ?>','<?php echo $row['sell_price']; ?>','<?php echo $row['category']; ?>')">
+                                        <i class="fas <?= $outOfStock ? 'fa-ban' : 'fa-cart-plus'; ?>"></i>
+                                        <span><?= $outOfStock ? 'Habis' : 'Tambah'; ?></span>
+                                    </button>
+
                             </div>
                         </div>
 
@@ -713,7 +808,7 @@ if($cq){
 
                     Object.keys(data).forEach(id => {
 
-                        let stock = parseInt(data[id]);
+                        let stock = Math.max(0, parseInt(data[id], 10) || 0);
                         let card = productCardMap.get(id);
                         if (!card) return;
 
@@ -739,6 +834,24 @@ if($cq){
                             } else {
                                 if (card.classList.contains('out-of-stock')) card.classList.remove('out-of-stock');
                             }
+
+                            let outOfStock = stock <= 0;
+                            card.querySelectorAll('[data-stock-add="true"]').forEach(button => {
+                                const isMobileButton = button.classList.contains('mobile-add-btn');
+                                button.disabled = outOfStock;
+                                button.classList.toggle(isMobileButton ? 'mobile-add-disabled' : 'btn-disabled', outOfStock);
+                                const icon = button.querySelector('i');
+                                const label = button.querySelector('span');
+                                if (icon) icon.className = 'fas ' + (outOfStock ? 'fa-ban' : 'fa-cart-plus');
+                                if (label) label.textContent = outOfStock ? 'Habis' : 'Tambah';
+                            });
+
+                            card.querySelectorAll('[data-stock-control="true"]').forEach(control => {
+                                control.classList.toggle('is-disabled', outOfStock);
+                                control.querySelectorAll('button, input').forEach(element => {
+                                    element.disabled = outOfStock;
+                                });
+                            });
                         }
 
                         // STATUS TEXT - hanya ditulis ulang kalau berubah
@@ -797,6 +910,9 @@ if($cq){
 
         // refresh lebih jarang + skip saat tab disembunyikan
         setInterval(syncStock, 5000);
+        window.addEventListener('storage', function(event) {
+            if (event.key === 'qieos_order_ping') syncStock();
+        });
 
         // === HIGHLIGHT FROM GLOBAL SEARCH ===
         (function(){
@@ -817,6 +933,581 @@ if($cq){
                 history.replaceState(null,'',window.location.pathname);
             },400);
         })();
+
+    </script>
+
+    <script>
+        const catalogWaitingEndpoint = 'catalog-waiting-orders.php';
+        const catalogWaitingCountEndpoint = 'catalog-waiting-count.php';
+        const catalogWaitingUpdateEndpoint = 'catalog-waiting-order-update.php';
+        const catalogCustomerLoadFailed = <?= $catalogCustomerLoadFailed ? 'true' : 'false'; ?>;
+        const catalogOrderProducts = <?php echo json_encode($catalogOrderProducts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        let catalogWaitingRequest = null;
+        let catalogWaitingOrders = [];
+        let catalogWaitingHasLoaded = false;
+        let catalogEditingOrder = null;
+        let catalogEditingItems = [];
+        let catalogEditorDirty = false;
+        let catalogCustomerSelectSyncing = false;
+        let catalogWaitingLastCount = null;
+        let catalogPaymentInProgress = false;
+
+        function catalogWaitingEscape(value) {
+            const element = document.createElement('span');
+            element.textContent = value == null ? '' : String(value);
+            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function updateCatalogWaitingBadge(total) {
+            const badge = document.getElementById('catalogWaitingBadge');
+            const trigger = document.querySelector('.catalog-waiting-trigger');
+            if (!badge || !trigger) return;
+            const count = Math.max(0, Number(total) || 0);
+            badge.textContent = count > 99 ? '99+' : String(count);
+            badge.hidden = count === 0;
+            trigger.setAttribute('aria-label', count
+                ? `Tampilkan ${count} pesanan debt`
+                : 'Tampilkan pesanan debt');
+            if (catalogWaitingLastCount !== count) {
+                const status = document.getElementById('catalogWaitingStatus');
+                if (status) status.textContent = count
+                    ? `${count} pesanan Debt menunggu pembayaran.`
+                    : 'Tidak ada pesanan Debt yang menunggu pembayaran.';
+                catalogWaitingLastCount = count;
+            }
+        }
+
+        function refreshCatalogWaitingCount() {
+            if (!document.getElementById('catalogWaitingBadge')) return;
+            fetch(catalogWaitingCountEndpoint + '?_=' + Date.now())
+                .then(response => {
+                    if (!response.ok) throw new Error('Jumlah pesanan tidak dapat dimuat.');
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.status !== 'success') throw new Error(data.message || 'Jumlah pesanan tidak dapat dimuat.');
+                    updateCatalogWaitingBadge(data.total_waiting);
+                })
+                .catch(error => console.warn('Gagal memperbarui badge pesanan waiting.', error));
+        }
+
+        function loadCatalogWaitingOrders() {
+            const list = document.getElementById('catalogWaitingList');
+            const count = document.getElementById('catalogWaitingCount');
+            if (!list || catalogWaitingRequest) return catalogWaitingRequest;
+
+            if (!catalogWaitingHasLoaded) {
+                list.innerHTML = '<div class="catalog-waiting-state"><i class="fas fa-spinner fa-spin"></i> Memuat pesanan...</div>';
+            }
+            catalogWaitingRequest = fetch(catalogWaitingEndpoint + '?_=' + Date.now())
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status !== 'success') throw new Error(data.message || 'Pesanan tidak dapat dimuat.');
+                            catalogWaitingOrders = Array.isArray(data.orders) ? data.orders : [];
+                            catalogWaitingHasLoaded = true;
+                            count.textContent = Number(data.total_waiting || catalogWaitingOrders.length);
+                            updateCatalogWaitingBadge(catalogWaitingOrders.length);
+                            renderCatalogWaitingOrders();
+                        })
+                        .catch(error => {
+                            count.textContent = '!';
+                            list.innerHTML = '<div class="catalog-waiting-state is-error"><i class="fas fa-triangle-exclamation"></i> ' + catalogWaitingEscape(error.message) + '</div>';
+                        })
+                        .finally(() => {
+                            catalogWaitingRequest = null;
+                        });
+            return catalogWaitingRequest;
+        }
+
+        function renderCatalogWaitingOrders() {
+            const list = document.getElementById('catalogWaitingList');
+            if (!list) return;
+
+            if (!catalogWaitingOrders.length) {
+                list.innerHTML = `
+                    <div class="catalog-waiting-empty">
+                        <span><i class="fas fa-hourglass-end" aria-hidden="true"></i></span>
+                        <strong>Tidak ada pesanan menunggu</strong>
+                        <small>Semua pesanan sudah dibayar. Pesanan Debt baru akan muncul di sini.</small>
+                        <b><i class="fas fa-circle-check" aria-hidden="true"></i> Tidak ada yang perlu ditindaklanjuti</b>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = catalogWaitingOrders.map(order => `
+                        <article class="catalog-waiting-card" data-order-id="${Number(order.id)}" data-order-code="${catalogWaitingEscape(order.code)}">
+                            <div class="cw-card-top">
+                                <div class="cw-order-code"><i class="fas fa-receipt" aria-hidden="true"></i> ${catalogWaitingEscape(order.code)}</div>
+                                <span class="cw-waiting-badge"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Waiting</span>
+                            </div>
+                            <div class="cw-order-meta">
+                                <span><i class="fas fa-calendar-day" aria-hidden="true"></i> ${catalogWaitingEscape(order.tanggal)}</span>
+                                <span><i class="fas fa-user" aria-hidden="true"></i> ${catalogWaitingEscape(order.customer_name || 'Tanpa customer')}</span>
+                            </div>
+                            <div class="cw-card-bottom">
+                                <strong>Rp ${Number(order.total).toLocaleString('id-ID')}</strong>
+                                <div class="cw-card-actions">
+                                    <button type="button" class="cw-edit-button" data-waiting-action="edit">
+                                        <i class="fas fa-pen-to-square" aria-hidden="true"></i> Atur item
+                                    </button>
+                                    <button type="button" class="cw-pay-button" data-waiting-action="pay">
+                                        <i class="fas fa-check" aria-hidden="true"></i> Bayar
+                                    </button>
+                                    <?php if ($user['role'] === 'developer') { ?>
+                                    <button type="button" class="cw-cancel-button" data-waiting-action="cancel" aria-label="Batalkan pesanan">
+                                        <i class="fas fa-ban" aria-hidden="true"></i>
+                                    </button>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                        </article>
+            `).join('');
+        }
+
+        function showCatalogWaitingList() {
+            if (catalogEditorDirty) {
+                QConfirm('Buang perubahan?', 'Perubahan yang belum disimpan akan hilang.', {
+                    confirmText: 'Buang perubahan',
+                    icon: 'fa-triangle-exclamation',
+                    confirmClass: 'q-confirm-btn-danger',
+                    iconClass: 'q-confirm-icon-danger'
+                }).then(confirmed => {
+                    if (confirmed) {
+                        catalogEditorDirty = false;
+                        catalogEditingOrder = null;
+                        catalogEditingItems = [];
+                        showCatalogWaitingList();
+                    }
+                });
+                return;
+            }
+            document.getElementById('catalogWaitingList').hidden = false;
+            document.getElementById('catalogOrderEditor').hidden = true;
+            document.getElementById('catalogWaitingFooter').hidden = false;
+            document.getElementById('catalogEditorFooter').hidden = true;
+            document.getElementById('catalogWaitingBack').hidden = true;
+            document.getElementById('catalogWaitingTitle').textContent = 'Pesanan Menunggu';
+            document.getElementById('catalogWaitingSubtitle').textContent = 'Pesanan yang belum dibayar';
+            const count = document.getElementById('catalogWaitingCount');
+            count.textContent = catalogWaitingOrders.length;
+            count.hidden = false;
+            loadCatalogWaitingOrders();
+        }
+
+        function showCatalogOrderEditor() {
+            document.getElementById('catalogWaitingList').hidden = true;
+            document.getElementById('catalogOrderEditor').hidden = false;
+            document.getElementById('catalogWaitingFooter').hidden = true;
+            document.getElementById('catalogEditorFooter').hidden = false;
+            document.getElementById('catalogWaitingBack').hidden = false;
+            document.getElementById('catalogWaitingCount').hidden = true;
+            document.getElementById('catalogWaitingTitle').textContent = 'Pesanan Menunggu';
+            document.getElementById('catalogWaitingSubtitle').textContent = 'Edit ' + catalogEditingOrder.code;
+        }
+
+        function openCatalogWaitingOrder(orderId) {
+            const editor = document.getElementById('catalogOrderEditor');
+            editor.hidden = false;
+            document.getElementById('catalogWaitingList').hidden = true;
+            document.getElementById('catalogWaitingFooter').hidden = true;
+            document.getElementById('catalogEditorFooter').hidden = false;
+            document.getElementById('catalogWaitingBack').hidden = false;
+            document.getElementById('catalogWaitingCount').hidden = true;
+            document.getElementById('catalogWaitingTitle').textContent = 'Memuat pesanan...';
+            document.getElementById('catalogWaitingSubtitle').textContent = 'Mohon tunggu';
+            document.getElementById('catalogEditorItems').innerHTML = '<div class="catalog-waiting-state"><i class="fas fa-spinner fa-spin"></i> Memuat semua item...</div>';
+
+            fetch('order-detail.php?id=' + encodeURIComponent(orderId))
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.status !== 'success') throw new Error(data.message || 'Detail pesanan tidak dapat dimuat.');
+                            if (data.order.status_payment !== 'waiting') throw new Error('Pesanan ini sudah tidak menunggu pembayaran.');
+
+                            catalogEditingOrder = {
+                                id: Number(data.order.id),
+                                code: String(data.order.code),
+                                tanggal: String(data.order.tanggal),
+                                customerId: data.customer && data.customer.id != null ? Number(data.customer.id) : null,
+                                customer: data.customer ? String(data.customer.name) : 'Tanpa customer'
+                            };
+                            catalogEditingItems = (data.items || []).map(item => ({
+                                type: item.product_combo_id ? 'combo' : 'product',
+                                id: Number(item.product_combo_id || item.product_id),
+                                name: String(item.product_name || 'Produk'),
+                                qty: Math.max(1, Number(item.qty) || 1),
+                                price: Math.max(0, Number(item.price) || 0),
+                                photo: item.photo || ''
+                            }));
+                            catalogEditorDirty = false;
+                            showCatalogOrderEditor();
+                            renderCatalogOrderEditor();
+                            initializeCatalogOrderProductSelect();
+                            const customerSelect = document.getElementById('catalogOrderCustomerSelect');
+                            if (catalogEditingOrder.customerId != null && !Array.from(customerSelect.options).some(option => option.value === String(catalogEditingOrder.customerId))) {
+                                const customerNote = catalogCustomerLoadFailed ? ' (daftar tidak tersedia)' : ' (tidak aktif)';
+                                customerSelect.add(new Option(catalogEditingOrder.customer + customerNote, String(catalogEditingOrder.customerId)));
+                            }
+                            catalogCustomerSelectSyncing = true;
+                            customerSelect.value = catalogEditingOrder.customerId == null ? '' : String(catalogEditingOrder.customerId);
+                            customerSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                            catalogCustomerSelectSyncing = false;
+                        })
+                        .catch(error => {
+                            QToast('Gagal!', error.message || 'Pesanan tidak dapat dimuat.', 'error');
+                            showCatalogWaitingList();
+                        });
+        }
+
+        function initializeCatalogOrderProductSelect() {
+            const select = $('#catalogOrderProductSelect');
+            if (!select.hasClass('select2-hidden-accessible')) select.select2({
+                        width: '100%',
+                        placeholder: 'Cari produk atau racikan...',
+                        allowClear: true,
+                        dropdownParent: $('#catalogWaitingModal'),
+                        language: {
+                            noResults: function() { return 'Produk tidak ditemukan'; },
+                            searching: function() { return 'Mencari...'; }
+                        }
+            });
+
+            const customerSelect = $('#catalogOrderCustomerSelect');
+            if (!customerSelect.hasClass('select2-hidden-accessible')) {
+                customerSelect.select2({
+                    width: '100%',
+                    dropdownParent: $('#catalogWaitingModal'),
+                    minimumResultsForSearch: 8
+                });
+            }
+            if (!customerSelect[0].dataset.changeBound) {
+                customerSelect[0].dataset.changeBound = 'true';
+                customerSelect[0].addEventListener('change', function() {
+                    if (catalogCustomerSelectSyncing || !catalogEditingOrder) return;
+                    const selected = this.options[this.selectedIndex];
+                    catalogEditingOrder.customerId = this.value ? Number(this.value) : null;
+                    catalogEditingOrder.customer = selected ? selected.textContent.trim() : 'Tanpa customer';
+                    catalogEditorDirty = true;
+                });
+            }
+        }
+
+        function catalogWaitingMoney(amount) {
+            return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+        }
+
+        function renderCatalogOrderEditor() {
+            if (!catalogEditingOrder) return;
+            document.getElementById('catalogEditorSummary').innerHTML = `
+                        <div><i class="fas fa-calendar-day" aria-hidden="true"></i><span>${catalogWaitingEscape(catalogEditingOrder.tanggal)}</span></div>`;
+
+            const itemsContainer = document.getElementById('catalogEditorItems');
+            if (!catalogEditingItems.length) {
+                itemsContainer.innerHTML = `
+                            <div class="catalog-editor-empty">
+                                <i class="fas fa-basket-shopping" aria-hidden="true"></i>
+                                <span>Belum ada item. Tambahkan produk sebelum menyimpan.</span>
+                            </div>`;
+            } else {
+                        itemsContainer.innerHTML = catalogEditingItems.map((item, index) => `
+                            <article class="catalog-editor-item">
+                                <div class="catalog-editor-item-icon"><i class="fas ${item.type === 'combo' ? 'fa-layer-group' : 'fa-box'}" aria-hidden="true"></i></div>
+                                <div class="catalog-editor-item-info">
+                                    <strong>${catalogWaitingEscape(item.name)}</strong>
+                                    <span>${catalogWaitingMoney(item.price)} / item</span>
+                                    <b>${catalogWaitingMoney(item.price * item.qty)}</b>
+                                </div>
+                                <div class="catalog-editor-item-actions">
+                                    <div class="catalog-editor-quantity">
+                                        <button type="button" data-edit-action="decrease" data-index="${index}" aria-label="Kurangi jumlah ${catalogWaitingEscape(item.name)}"><i class="fas fa-minus" aria-hidden="true"></i></button>
+                                        <input type="text" inputmode="numeric" pattern="[0-9]*" value="${item.qty}" data-edit-quantity="${index}" aria-label="Jumlah ${catalogWaitingEscape(item.name)}">
+                                        <button type="button" data-edit-action="increase" data-index="${index}" aria-label="Tambah jumlah ${catalogWaitingEscape(item.name)}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                                    </div>
+                                    <button type="button" class="catalog-editor-remove" data-edit-action="remove" data-index="${index}" aria-label="Hapus ${catalogWaitingEscape(item.name)}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+                                </div>
+                            </article>
+                        `).join('');
+            }
+
+            updateCatalogEditorTotal();
+        }
+
+        function updateCatalogEditorTotal() {
+            const total = catalogEditingItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+            document.getElementById('catalogEditorTotal').textContent = catalogWaitingMoney(total);
+        }
+
+        function addCatalogEditorProduct() {
+            const select = document.getElementById('catalogOrderProductSelect');
+            const value = select.value;
+            if (!value) {
+                        QToast('Pilih produk', 'Pilih produk atau racikan yang ingin ditambahkan.', 'warning');
+                        return;
+            }
+
+            const parts = value.split(':');
+            const type = parts[0];
+            const id = Number(parts[1]);
+            const product = catalogOrderProducts.find(item => item.type === type && Number(item.id) === id);
+            if (!product) {
+                        QToast('Produk tidak ditemukan', 'Muat ulang halaman katalog lalu coba lagi.', 'error');
+                        return;
+            }
+
+            const existing = catalogEditingItems.find(item => item.type === type && Number(item.id) === id);
+            if (existing) {
+                        existing.qty = Math.min(999, existing.qty + 1);
+            } else {
+                        catalogEditingItems.push({
+                            type: product.type,
+                            id: Number(product.id),
+                            name: product.name,
+                            qty: 1,
+                            price: Number(product.price) || 0,
+                            photo: ''
+                        });
+            }
+            catalogEditorDirty = true;
+            renderCatalogOrderEditor();
+            select.value = '';
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const catalogEditorItemsElement = document.getElementById('catalogEditorItems');
+        if (catalogEditorItemsElement) {
+            catalogEditorItemsElement.addEventListener('click', function(event) {
+                        const button = event.target.closest('[data-edit-action]');
+                        if (!button) return;
+                        const index = Number(button.dataset.index);
+                        const item = catalogEditingItems[index];
+                        if (!item) return;
+
+                        if (button.dataset.editAction === 'remove') {
+                            catalogEditingItems.splice(index, 1);
+                        } else if (button.dataset.editAction === 'increase') {
+                            item.qty = Math.min(999, item.qty + 1);
+                        } else if (button.dataset.editAction === 'decrease') {
+                            item.qty = Math.max(1, item.qty - 1);
+                        }
+                        catalogEditorDirty = true;
+                        renderCatalogOrderEditor();
+            });
+
+            catalogEditorItemsElement.addEventListener('input', function(event) {
+                        const input = event.target.closest('[data-edit-quantity]');
+                        if (!input) return;
+                        const digits = input.value.replace(/\D/g, '').slice(0, 3);
+                        input.value = digits;
+                        const item = catalogEditingItems[Number(input.dataset.editQuantity)];
+                        if (!item || !digits) return;
+                        item.qty = Math.max(1, Math.min(999, Number(digits)));
+                        catalogEditorDirty = true;
+                        updateCatalogEditorTotal();
+                        const row = input.closest('.catalog-editor-item');
+                        const subtotal = row && row.querySelector('.catalog-editor-item-info b');
+                        if (subtotal) subtotal.textContent = catalogWaitingMoney(item.price * item.qty);
+            });
+
+            catalogEditorItemsElement.addEventListener('focusout', function(event) {
+                        const input = event.target.closest('[data-edit-quantity]');
+                        if (!input) return;
+                        const item = catalogEditingItems[Number(input.dataset.editQuantity)];
+                        if (!item) return;
+                        if (!input.value) item.qty = 1;
+                        input.value = item.qty;
+                        updateCatalogEditorTotal();
+                        const row = input.closest('.catalog-editor-item');
+                        const subtotal = row && row.querySelector('.catalog-editor-item-info b');
+                        if (subtotal) subtotal.textContent = catalogWaitingMoney(item.price * item.qty);
+            });
+        }
+
+        const catalogOrderAddButton = document.getElementById('catalogOrderAddProduct');
+        if (catalogOrderAddButton) catalogOrderAddButton.addEventListener('click', addCatalogEditorProduct);
+
+        function saveCatalogWaitingOrder(showSuccess, suppressErrorToast) {
+            if (!catalogEditingOrder || !catalogEditingItems.length) {
+                        QToast('Item kosong', 'Tambahkan minimal satu produk untuk menyimpan pesanan.', 'warning');
+                        return Promise.reject(new Error('Pesanan harus memiliki minimal satu item.'));
+            }
+
+            const saveButton = document.getElementById('catalogEditorSave');
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Menyimpan...';
+            return fetch(catalogWaitingUpdateEndpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            order_id: catalogEditingOrder.id,
+                            customer_id: catalogEditingOrder.customerId,
+                            items: catalogEditingItems.map(item => ({ type: item.type, id: item.id, qty: item.qty }))
+                        })
+            })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.status !== 'success') throw new Error(data.message || 'Pesanan tidak dapat disimpan.');
+                            catalogEditorDirty = false;
+                            const order = catalogWaitingOrders.find(item => Number(item.id) === catalogEditingOrder.id);
+                            if (order) order.total = Number(data.total) || 0;
+                            updateCatalogEditorTotal();
+                            if (showSuccess) QToast('Tersimpan!', 'Perubahan item pesanan berhasil disimpan.', 'success');
+                            return data;
+                        })
+                        .catch(error => {
+                            if (!suppressErrorToast) {
+                                QToast('Gagal menyimpan', error.message || 'Perubahan pesanan tidak tersimpan.', 'error');
+                            }
+                            throw error;
+                        })
+                        .finally(() => {
+                            saveButton.disabled = false;
+                            saveButton.innerHTML = '<i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan';
+                        });
+        }
+
+        const catalogEditorSaveButton = document.getElementById('catalogEditorSave');
+        if (catalogEditorSaveButton) {
+            catalogEditorSaveButton.addEventListener('click', function() {
+                saveCatalogWaitingOrder(true).catch(() => {});
+            });
+        }
+
+        const catalogEditorPayButton = document.getElementById('catalogEditorPay');
+        if (catalogEditorPayButton) {
+            catalogEditorPayButton.addEventListener('click', function() {
+                if (!catalogEditingOrder) return;
+                payCatalogWaitingOrder(catalogEditingOrder.id, catalogEditingOrder.code);
+            });
+        }
+
+        const catalogWaitingListElement = document.getElementById('catalogWaitingList');
+        if (catalogWaitingListElement) {
+            catalogWaitingListElement.addEventListener('click', function(event) {
+                const button = event.target.closest('[data-waiting-action]');
+                const card = button && button.closest('.catalog-waiting-card');
+                if (!card) return;
+                const orderId = Number(card.dataset.orderId);
+                const code = card.dataset.orderCode;
+                if (button.dataset.waitingAction === 'edit') openCatalogWaitingOrder(orderId);
+                if (button.dataset.waitingAction === 'pay') payCatalogWaitingOrder(orderId, code);
+                if (button.dataset.waitingAction === 'cancel') cancelCatalogWaitingOrder(orderId, code);
+            });
+        }
+
+        function payCatalogWaitingOrder(orderId, code) {
+            if (catalogPaymentInProgress) return;
+            catalogPaymentInProgress = true;
+            let receiptWindow = null;
+            QConfirm('Konfirmasi Pembayaran?', 'Pesanan ' + code + ' akan ditandai sebagai lunas.', {
+                confirmText: 'Bayar',
+                icon: 'fa-money-bill-wave',
+                confirmClass: 'q-confirm-btn-success',
+                iconClass: 'q-confirm-icon-success',
+                onConfirm: function() {
+                    receiptWindow = window.open('about:blank', '_blank');
+                    if (receiptWindow) {
+                        receiptWindow.document.write('<!doctype html><html><head><title>Menyiapkan struk</title></head><body style="font:16px sans-serif;padding:24px;color:#334155">Menyiapkan struk...</body></html>');
+                        receiptWindow.document.close();
+                        window.focus();
+                    }
+                }
+            }).then(confirmed => {
+                if (!confirmed) {
+                    catalogPaymentInProgress = false;
+                    return;
+                }
+
+                const saveChanges = catalogEditingOrder && Number(catalogEditingOrder.id) === Number(orderId) && catalogEditorDirty
+                    ? saveCatalogWaitingOrder(false, true)
+                    : Promise.resolve();
+                return saveChanges.then(() => fetch('order-pay.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ order_id: orderId })
+                }))
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status !== 'success') throw new Error(data.message || 'Pembayaran gagal.');
+                        QToast('Berhasil!', 'Pesanan ' + code + ' telah terbayar.', 'success');
+                        const receiptUrl = BASE_URL + '/pages/receipt.php?id=' + encodeURIComponent(orderId);
+
+                        catalogWaitingOrders = catalogWaitingOrders.filter(order => Number(order.id) !== Number(orderId));
+                        catalogWaitingHasLoaded = true;
+                        updateCatalogWaitingBadge(catalogWaitingOrders.length);
+                        renderCatalogWaitingOrders();
+                        catalogEditingOrder = null;
+                        catalogEditingItems = [];
+                        catalogEditorDirty = false;
+                        showCatalogWaitingList();
+                        if (typeof syncStock === 'function') syncStock();
+                        if (typeof notifyOrderCreated === 'function') notifyOrderCreated(orderId);
+                        catalogPaymentInProgress = false;
+                        window.setTimeout(function() {
+                            if (receiptWindow && !receiptWindow.closed) {
+                                receiptWindow.location.href = receiptUrl;
+                                receiptWindow.focus();
+                            }
+                        }, 350);
+                    });
+            }).catch(error => {
+                if (receiptWindow && !receiptWindow.closed) receiptWindow.close();
+                catalogPaymentInProgress = false;
+                QToast('Gagal!', error.message || 'Pembayaran gagal.', 'error');
+            });
+        }
+
+        function cancelCatalogWaitingOrder(orderId, code) {
+            QConfirm('Batalkan Pesanan?', 'Pesanan ' + code + ' akan dibatalkan.', {
+                confirmText: 'Batalkan',
+                icon: 'fa-ban',
+                confirmClass: 'q-confirm-btn-danger',
+                iconClass: 'q-confirm-icon-danger'
+            }).then(confirmed => {
+                if (!confirmed) return;
+                fetch('order-cancel.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ order_id: orderId })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status !== 'success') throw new Error(data.message || 'Pembatalan gagal.');
+                        QToast('Berhasil!', 'Pesanan telah dibatalkan.', 'success');
+                        catalogEditingOrder = null;
+                        showCatalogWaitingList();
+                        loadCatalogWaitingOrders();
+                        try {
+                            localStorage.setItem('qieos_cancel_ping', orderId + ':' + Date.now());
+                        } catch (error) {
+                            console.warn('Gagal mengirim pembaruan pembatalan ke tab lain.', error);
+                        }
+                    })
+                    .catch(error => QToast('Gagal!', error.message || 'Pembatalan gagal.', 'error'));
+            });
+        }
+
+        document.addEventListener('qieos:order-created', function() {
+            syncStock();
+            refreshCatalogWaitingCount();
+            const modal = document.getElementById('catalogWaitingModal');
+            if (modal && modal.classList.contains('show') && document.getElementById('catalogOrderEditor').hidden) {
+                loadCatalogWaitingOrders();
+            }
+        });
+
+        window.addEventListener('storage', function(event) {
+            if (event.key === 'qieos_order_ping' || event.key === 'qieos_cancel_ping') {
+                refreshCatalogWaitingCount();
+            }
+        });
+
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) refreshCatalogWaitingCount();
+        });
+
+        refreshCatalogWaitingCount();
+        window.setInterval(function() {
+            if (!document.hidden) refreshCatalogWaitingCount();
+        }, 6000);
 
     </script>
 

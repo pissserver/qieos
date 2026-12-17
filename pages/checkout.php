@@ -1,14 +1,16 @@
 <?php
     include '../sessions/session.php';
+    require_once __DIR__ . '/sales/order-payment-helper.php';
+    header('Content-Type: application/json');
 
     $data = json_decode(file_get_contents("php://input"), true);
 
-    if(!$data){
+    if(!$data || !isset($data['cart']) || !is_array($data['cart']) || count($data['cart']) === 0){
         echo json_encode(["status"=>"error","message"=>"Data kosong"]);
         exit;
     }
 
-    header('Content-Type: application/json');
+    $isDebt = isset($data['payment_type']) && $data['payment_type'] === 'debt';
 
     // Customer opsional. Null / kosong = pesanan tanpa nama customer.
     $customerId = isset($data['customer_id']) && $data['customer_id'] !== '' && $data['customer_id'] !== null
@@ -16,8 +18,18 @@
         : null;
 
     if($customerId !== null){
-        $cek = mysqli_query($conn, "SELECT id FROM customers WHERE id = $customerId AND deleted_at IS NULL");
-        if(mysqli_num_rows($cek) === 0) $customerId = null;
+        $customerCheck = $conn->prepare("SELECT id FROM customers WHERE id = ? AND deleted_at IS NULL");
+        if (!$customerCheck) {
+            echo json_encode(["status"=>"error","message"=>"Gagal memeriksa customer"]);
+            exit;
+        }
+        $customerCheck->bind_param("i", $customerId);
+        if (!$customerCheck->execute()) {
+            echo json_encode(["status"=>"error","message"=>"Gagal memeriksa customer"]);
+            exit;
+        }
+        if ($customerCheck->get_result()->num_rows === 0) $customerId = null;
+        $customerCheck->close();
     }
 
     // hitung total
@@ -26,118 +38,101 @@
         $total += $item['price'] * $item['qty'];
     }
 
-    // Generate code unik untuk pesanan
-    $dateCode = date('Ymd');
-    $q = mysqli_query($conn,"
-        SELECT code
-        FROM orders
-        WHERE DATE(tanggal)=CURDATE()
-        ORDER BY id DESC
-        LIMIT 1
-    ");
+    $conn->begin_transaction();
 
-    if(mysqli_num_rows($q) > 0){
+    try {
+        // Generate code unik untuk pesanan.
+        $dateCode = date('Ymd');
+        $q = $conn->query("
+            SELECT code
+            FROM orders
+            WHERE DATE(tanggal)=CURDATE()
+            ORDER BY id DESC
+            LIMIT 1
+            FOR UPDATE
+        ");
+        if (!$q) throw new Exception("Gagal membuat kode pesanan");
 
-        $last = mysqli_fetch_assoc($q);
+        $last = $q->fetch_assoc();
+        $nextNumber = $last ? (int) substr($last['code'], -5) + 1 : 1;
+        $code = $dateCode . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
 
-        $lastNumber = (int)substr($last['code'], -5);
+        $stmt = $conn->prepare("
+            INSERT INTO orders (staff_id, code, tanggal, total, status_payment)
+            VALUES (?, ?, NOW(), ?, 'waiting')
+        ");
+        if (!$stmt) throw new Exception("Gagal membuat pesanan");
+        $staffId = (int) $_SESSION['user_id'];
+        $stmt->bind_param("iss", $staffId, $code, $total);
+        if (!$stmt->execute()) throw new Exception("Gagal membuat pesanan");
+        $order_id = $stmt->insert_id;
+        $stmt->close();
 
-        $nextNumber = $lastNumber + 1;
+        $stmt_detail = $conn->prepare("
+            INSERT INTO order_details (order_id, product_id, product_combo_id, customer_id, qty, price, subtotal)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ");
+        if (!$stmt_detail) throw new Exception("Gagal menyimpan detail pesanan");
 
-    }else{
+        foreach($data['cart'] as $item){
+            $isCombo = !empty($item['type']) && $item['type'] === 'combo';
 
-        $nextNumber = 1;
+            if($isCombo){
+                $comboId  = (int)ltrim((string)$item['id'], 'c');
+                $comboQty = (int)$item['qty'];
+                $ingredientStmt = $conn->prepare("
+                    SELECT product_id, qty, price
+                    FROM product_combo_items
+                    WHERE combo_id = ?
+                ");
+                if (!$ingredientStmt) throw new Exception("Gagal membaca komposisi racikan");
+                $ingredientStmt->bind_param("i", $comboId);
+                if (!$ingredientStmt->execute()) throw new Exception("Gagal membaca komposisi racikan");
+                $ingredients = $ingredientStmt->get_result();
 
-    }
+                while($ing = $ingredients->fetch_assoc()){
+                    $prodId   = (int)$ing['product_id'];
+                    $qty      = max(1, (int)$ing['qty']) * $comboQty;
+                    $price    = (int)$ing['price'];
+                    $subtotal = $price * $qty;
+                    $stmt_detail->bind_param("iiiiiii", $order_id, $prodId, $comboId, $customerId, $qty, $price, $subtotal);
+                    if (!$stmt_detail->execute()) throw new Exception("Gagal menyimpan detail pesanan");
+                }
 
-    $code = $dateCode . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
-
-    // 1️⃣ insert ke orders
-    $stmt = $conn->prepare("INSERT INTO orders (staff_id, code, tanggal, total) VALUES (?, ?, NOW(), ?)");
-    $stmt->bind_param("iss", $_SESSION['user_id'], $code, $total);
-    $stmt->execute();
-
-    $order_id = $stmt->insert_id;
-
-    // 2️⃣ insert ke order_details
-    // Stok kantin TIDAK dipotong di sini. Pemotongan dilakukan saat
-    // pesanan benar-benar dibayar (order-pay.php), supaya pesanan yang
-    // masih 'waiting' belum mengurangi stok.
-    //
-    // Racikan (combo) dipecah jadi item per bahan penyusun: tiap bahan
-    // disimpan sebagai baris tersendiri dengan product_id bahannya,
-    // product_combo_id racikannya, dan qty = qty bahan × qty racikan.
-    $stmt_detail = $conn->prepare("
-        INSERT INTO order_details (order_id, product_id, product_combo_id, customer_id, qty, price, subtotal)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    ");
-
-    foreach($data['cart'] as $item){
-        $isCombo = !empty($item['type']) && $item['type'] === 'combo';
-
-        if($isCombo){
-            $comboId  = (int)ltrim((string)$item['id'], 'c');
-            $comboQty = (int)$item['qty'];
-
-            $ings = mysqli_query($conn, "
-                SELECT product_id, qty, price
-                FROM product_combo_items
-                WHERE combo_id = $comboId
-            ");
-
-            while($ings && $ing = mysqli_fetch_assoc($ings)){
-                $prodId   = (int)$ing['product_id'];
-                $qty      = max(1, (int)$ing['qty']) * $comboQty;
-                $price    = (int)$ing['price'];
-                $subtotal = $price * $qty;
-
-                $stmt_detail->bind_param(
-                    "iiiiiii",
-                    $order_id,
-                    $prodId,
-                    $comboId,
-                    $customerId,
-                    $qty,
-                    $price,
-                    $subtotal
-                );
-
-                $stmt_detail->execute();
+                $ingredientStmt->close();
+                continue;
             }
 
-            continue;
+            $prodId   = (int)$item['id'];
+            $qty      = (int)$item['qty'];
+            $price    = (int)$item['price'];
+            $subtotal = $price * $qty;
+            $comboId = null;
+            $stmt_detail->bind_param("iiiiiii", $order_id, $prodId, $comboId, $customerId, $qty, $price, $subtotal);
+            if (!$stmt_detail->execute()) throw new Exception("Gagal menyimpan detail pesanan");
+        }
+        $stmt_detail->close();
+
+        if (!$isDebt) {
+            order_payment_deduct_stock($conn, $order_id);
+
+            $paid = $conn->prepare("UPDATE orders SET status_payment='paid' WHERE id=?");
+            if (!$paid) throw new Exception("Gagal memperbarui status pembayaran");
+            $paid->bind_param("i", $order_id);
+            if (!$paid->execute()) throw new Exception("Gagal memperbarui status pembayaran");
+            $paid->close();
         }
 
-        // Produk biasa: product_id dipakai, product_combo_id NULL
-        $prodId   = (int)$item['id'];
-        $qty      = (int)$item['qty'];
-        $price    = (int)$item['price'];
-        $subtotal = $price * $qty;
-
-        $comboId = null;
-
-        $stmt_detail->bind_param(
-            "iiiiiii",
-            $order_id,
-            $prodId,
-            $comboId,
-            $customerId,
-            $qty,
-            $price,
-            $subtotal
-        );
-
-        $stmt_detail->execute();
-    }
-
-    echo json_encode([
-        "status" => "success",
-        "order_id" => $order_id,
-    ]);
-
-    if ($stmt->affected_rows > 0) {
-        $_SESSION['success_message'] = "Pesanan berhasil dibuat";
-    } else {
-        $_SESSION['error_message'] = "Gagal membuat pesanan";
+        $conn->commit();
+        $_SESSION['success_message'] = $isDebt ? "Pesanan berhasil dibuat dengan status menunggu pembayaran" : "Pesanan berhasil dibuat dan terbayar";
+        echo json_encode([
+            "status" => "success",
+            "order_id" => $order_id,
+            "payment_status" => $isDebt ? "waiting" : "paid"
+        ]);
+    } catch (Exception $e) {
+        $conn->rollback();
+        error_log("Checkout gagal: " . $e->getMessage());
+        echo json_encode(["status"=>"error", "message"=>"Gagal membuat pesanan. Silakan coba lagi."]);
     }
     

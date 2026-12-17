@@ -133,6 +133,7 @@
         var icon = opts.icon || 'fa-circle-question';
         var confirmClass = opts.confirmClass || 'q-confirm-btn-success';
         var iconClass = opts.iconClass || 'q-confirm-icon-info';
+        var onConfirm = opts.onConfirm;
 
         return new Promise(function (resolve) {
             var overlay = document.createElement('div');
@@ -173,6 +174,7 @@
             });
 
             overlay.querySelector('[data-action="confirm"]').addEventListener('click', function () {
+                if (typeof onConfirm === 'function') onConfirm();
                 close(true);
             });
 
