@@ -506,10 +506,10 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             <!-- ACTION ROW: QTY + BUTTON -->
                             <div class="action-row">
 
-                                <?php if($catName !== 'additional'): ?>
                                     <div class="qty-mini<?= $outOfStock ? ' is-disabled' : ''; ?>" data-stock-control="<?= $tracksStock ? 'true' : 'false'; ?>">
                                         <button type="button" class="qty-mini-btn"
                                             <?= $outOfStock ? 'disabled' : ''; ?>
+                                            aria-label="Kurangi jumlah <?= $escapeCatalogHtml($row['name']); ?>"
                                             onclick="decreaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-minus"></i>
                                         </button>
@@ -519,7 +519,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                             id="qty-<?php echo $row['id']; ?>"
                                             value="0"
                                             class="qty-mini-input"
-                                            data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>"
+                                            data-stock="<?php echo $tracksStock ? (int) $row['stock'] : 9999; ?>"
                                             inputmode="numeric"
                                             pattern="[0-9]*"
                                             autocomplete="off"
@@ -531,11 +531,11 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
 
                                         <button type="button" class="qty-mini-btn qty-mini-plus"
                                             <?= $outOfStock ? 'disabled' : ''; ?>
+                                            aria-label="Tambah jumlah <?= $escapeCatalogHtml($row['name']); ?>"
                                             onclick="increaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-plus"></i>
                                         </button>
                                     </div>
-                                <?php endif; ?>
 
                                     <button type="button"
                                         class="btn-add<?= $outOfStock ? ' btn-disabled' : ''; ?>"
@@ -557,24 +557,22 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                         <!-- MOBILE: Action bar below card -->
                         <div class="mobile-action">
                             <div class="mobile-act-row">
-                                <?php if($catName !== 'additional'): ?>
                                     <div class="mobile-qty<?= $outOfStock ? ' is-disabled' : ''; ?>" data-stock-control="<?= $tracksStock ? 'true' : 'false'; ?>">
-                                        <button type="button" class="mobile-qty-btn" <?= $outOfStock ? 'disabled' : ''; ?> onclick="decreaseQty('<?php echo $row['id']; ?>')">
+                                        <button type="button" class="mobile-qty-btn" <?= $outOfStock ? 'disabled' : ''; ?> aria-label="Kurangi jumlah <?= $escapeCatalogHtml($row['name']); ?>" onclick="decreaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-minus"></i>
                                         </button>
                                         <input type="text" id="mqty-<?php echo $row['id']; ?>" value="0"
-                                            class="mobile-qty-val" data-stock="<?php echo $isCombo ? 9999 : $row['stock']; ?>"
+                                            class="mobile-qty-val" data-stock="<?php echo $tracksStock ? (int) $row['stock'] : 9999; ?>"
                                             inputmode="numeric" pattern="[0-9]*" autocomplete="off"
                                             <?= $outOfStock ? 'disabled' : ''; ?>
                                             aria-label="Jumlah <?= $escapeCatalogHtml($row['name']); ?>"
                                             onfocus="this.select()"
                                             oninput="syncQty('<?php echo $row['id']; ?>', this)"
                                             onblur="normalizeQty('<?php echo $row['id']; ?>', this)">
-                                        <button type="button" class="mobile-qty-btn mobile-qty-plus" <?= $outOfStock ? 'disabled' : ''; ?> onclick="increaseQtyMobile('<?php echo $row['id']; ?>')">
+                                        <button type="button" class="mobile-qty-btn mobile-qty-plus" <?= $outOfStock ? 'disabled' : ''; ?> aria-label="Tambah jumlah <?= $escapeCatalogHtml($row['name']); ?>" onclick="increaseQtyMobile('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-plus"></i>
                                         </button>
                                     </div>
-                                <?php endif; ?>
 
                                     <button type="button" class="mobile-add-btn<?= $outOfStock ? ' mobile-add-disabled' : ''; ?>"
                                         <?= $tracksStock ? 'data-stock-add="true"' : ''; ?>
@@ -867,7 +865,6 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             activeCatalogProductCard = card;
             const id = card.dataset.id;
             const category = card.dataset.category || '';
-            const isAdditional = category.toLowerCase() === 'additional';
             const stockTracked = card.dataset.stockTracked === 'true';
             const stock = Math.max(0, parseInt(card.dataset.stock || '0', 10) || 0);
             const nameElement = card.querySelector('.product-title');
@@ -897,9 +894,9 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 detailPlaceholder.hidden = false;
             }
 
-            document.getElementById('catalogProductQuantity').hidden = isAdditional;
+            document.getElementById('catalogProductQuantity').hidden = false;
             document.getElementById('catalogProductRecipeButton').hidden = category.toLowerCase() !== 'racikan';
-            detailQuantity.dataset.stock = isAdditional ? '0' : String(stockTracked ? stock : 9999);
+            detailQuantity.dataset.stock = String(stockTracked ? stock : 9999);
             detailQuantity.value = savedQuantity ? (savedQuantity.value || '0') : '0';
             syncCatalogProductDetailStock(card, stock);
 
@@ -974,20 +971,16 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 return;
             }
 
-            if (category.toLowerCase() !== 'additional') {
-                syncQty(id, quantity);
-                if ((parseInt(quantity.value || '0', 10) || 0) <= 0) {
-                    QToast('Tambahkan qty produk terlebih dahulu!', '', 'warning');
-                    return;
-                }
+            syncQty(id, quantity);
+            if ((parseInt(quantity.value || '0', 10) || 0) <= 0) {
+                QToast('Tambahkan qty produk terlebih dahulu!', '', 'warning');
+                return;
             }
 
             addToCart(addButton, id, name, card.dataset.price, category);
 
-            if (category.toLowerCase() !== 'additional') {
-                quantity.value = '0';
-                syncQty(id, quantity);
-            }
+            quantity.value = '0';
+            syncQty(id, quantity);
         }
 
         function showCatalogProductRecipe() {
