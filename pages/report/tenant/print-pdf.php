@@ -142,19 +142,20 @@ ob_start();
         }
 
         .brand-cell {
-            background: #1e1b4b;
+            background: transparent;
+            border: 1px solid #1e1b4b;
             padding: 18px 20px 16px 20px;
         }
 
         .co-name {
-            color: #ffffff;
+            color: #1e1b4b;
             font-size: 14px;
             font-weight: bold;
             letter-spacing: 0.6px;
         }
 
         .co-sub {
-            color: #c7d2fe;
+            color: #64748b;
             font-size: 8.5px;
             margin-top: 3px;
             letter-spacing: 0.2px;
@@ -235,7 +236,7 @@ ob_start();
             vertical-align: top;
         }
 
-        .kpi-1 { background: #eef2ff; }
+        .kpi-1 { background: transparent; }
         .kpi-2 { background: #ecfdf5; }
         .kpi-3 { background: #fffbeb; }
 
@@ -270,14 +271,14 @@ ob_start();
         }
 
         .data-table th {
-            background: #1e1b4b;
-            color: #ffffff;
+            background: transparent;
+            color: #0f172a;
             font-size: 8px;
             font-weight: bold;
             letter-spacing: 0.8px;
             text-transform: uppercase;
             padding: 8px 10px;
-            border: 1px solid #1e1b4b;
+            border: 1px solid #e2e8f0;
             text-align: center;
         }
 
@@ -337,12 +338,12 @@ ob_start();
         }
 
         .total-row td {
-            background: #1e1b4b;
-            color: #ffffff;
+            background: transparent;
+            color: #1e1b4b;
             font-weight: bold;
             font-size: 10px;
             padding: 9px 8px;
-            border: 1px solid #1e1b4b;
+            border: 1px solid #e2e8f0;
         }
 
         .total-amount {

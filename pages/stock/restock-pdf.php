@@ -116,7 +116,7 @@ ob_start();
         .meta-label{color:#64748b;font-size:7px;font-weight:bold;text-transform:uppercase;letter-spacing:.6px}
         .meta-value{margin-top:4px;color:#172033;font-size:9px;font-weight:bold;word-wrap:break-word}
         .data-table{table-layout:fixed}
-        .data-table th{padding:7px 5px;border:1px solid #312e81;background:#312e81;color:#fff;text-align:center;font-size:7px;text-transform:uppercase}
+        .data-table th{padding:7px 5px;border:1px solid #cbd5e1;background:transparent;color:#172033;text-align:center;font-size:7px;text-transform:uppercase}
         .data-table td{padding:6px 5px;border:1px solid #cbd5e1;vertical-align:middle}
         .center{text-align:center}.right{text-align:right}.nowrap{white-space:nowrap}
         .manual{min-width:60px}

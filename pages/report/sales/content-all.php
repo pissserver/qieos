@@ -44,12 +44,12 @@
             <div class="col-md-4 d-flex align-items-end">
                 <button class="btn btn-success me-2 w-100" type="button" onclick="printExcel('all')">
                     <i class="fas fa-file-excel me-2"></i>
-                    Export Excel
+                    Excel
                 </button>
 
                 <button class="btn btn-danger w-100" type="button" onclick="printPDF('all')">
                     <i class="fas fa-file-pdf me-2"></i>
-                    Print PDF
+                    PDF
                 </button>
             </div>
 

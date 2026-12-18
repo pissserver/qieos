@@ -66,13 +66,12 @@
             <div class="col-md-6 d-flex align-items-end">
                 <button id="purchaseExcelBtn" class="btn btn-success me-2 w-100" type="button" onclick="printExcel('purchase')">
                     <i class="fas fa-file-excel me-2"></i>
-                    Export Excel
-                    <span class="excel-label">Detail</span>
+                    Excel
                 </button>
 
                 <button id="purchasePdfBtn" class="btn btn-danger w-100" type="button" onclick="printPDF('purchase')">
                     <i class="fas fa-file-pdf me-2"></i>
-                    Print PDF
+                    PDF
                 </button>
             </div>
 

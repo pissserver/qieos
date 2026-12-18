@@ -62,13 +62,14 @@
             </div>
 
             <div class="col-md-4 d-flex align-items-end">
-                <button id="bestExcelBtn" class="btn btn-success me-2 w-100" type="button" onclick="printExcel('best')">
+                <button id="bestExcelBtn" class="btn btn-success report-export-btn" type="button" onclick="printExcel('best')">
                     <i class="fas fa-file-excel"></i>
-                    <span class="excel-label">Export Excel</span>
+                    <span class="report-export-label">Excel</span>
                 </button>
 
-                <button id="bestPdfBtn" class="btn btn-danger w-100" type="button" onclick="printPDF('best')">
+                <button id="bestPdfBtn" class="btn btn-danger report-export-btn" type="button" onclick="printPDF('best')">
                     <i class="fas fa-file-pdf"></i>
+                    <span class="report-export-label">PDF</span>
                 </button>
             </div>
 

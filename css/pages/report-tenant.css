@@ -710,6 +710,26 @@
 
         }
 
+        .report-tenant-card .tenant-export-actions{
+
+            gap:8px;
+
+        }
+
+        .report-tenant-card .tenant-export-btn{
+
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            flex:1 1 0;
+            min-width:0;
+            gap:6px;
+            padding-right:6px;
+            padding-left:6px;
+            white-space:nowrap;
+
+        }
+
         .btn-success:hover,
         .btn-danger:hover{
 

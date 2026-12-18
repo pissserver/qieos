@@ -351,9 +351,9 @@ ob_start();
         body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: #0f172a; line-height: 1.45; }
         .wrap { width: 100%; }
         .brand-table { width: 100%; border-collapse: collapse; }
-        .brand-cell { background: #1e1b4b; padding: 18px 20px 16px 20px; }
-        .co-name { color: #ffffff; font-size: 14px; font-weight: bold; letter-spacing: 0.6px; }
-        .co-sub { color: #c7d2fe; font-size: 8.5px; margin-top: 3px; letter-spacing: 0.2px; }
+        .brand-cell { background: transparent; border: 1px solid #1e1b4b; padding: 18px 20px 16px 20px; }
+        .co-name { color: #1e1b4b; font-size: 14px; font-weight: bold; letter-spacing: 0.6px; }
+        .co-sub { color: #64748b; font-size: 8.5px; margin-top: 3px; letter-spacing: 0.2px; }
         .gold-bar { background: #c4a35a; height: 4px; font-size: 0; line-height: 0; }
         .title-block { padding: 16px 12px 12px 14px; }
         .report-kicker { font-size: 8px; font-weight: bold; letter-spacing: 1.6px; color: #6366f1; text-transform: uppercase; }
@@ -365,7 +365,7 @@ ob_start();
         .meta-value { font-size: 10.5px; font-weight: bold; color: #1e1b4b; margin-top: 2px; }
         .kpi-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
         .kpi-table td { width: 33.33%; padding: 11px 12px; border: 1px solid #e2e8f0; vertical-align: top; }
-        .kpi-1 { background: #eef2ff; }
+        .kpi-1 { background: transparent; }
         .kpi-2 { background: #fef2f2; }
         .kpi-3 { background: #ecfdf5; }
         .kpi-label { font-size: 7.5px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #64748b; }
@@ -373,7 +373,7 @@ ob_start();
         .kpi-hint { font-size: 8px; color: #64748b; margin-top: 2px; }
         .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .data-table thead { display: table-header-group; }
-        .data-table th { background: #1e1b4b; color: #ffffff; font-size: 8px; font-weight: bold; letter-spacing: 0.8px; text-transform: uppercase; padding: 8px 10px; border: 1px solid #1e1b4b; text-align: center; overflow: hidden; }
+        .data-table th { background: transparent; color: #0f172a; font-size: 8px; font-weight: bold; letter-spacing: 0.8px; text-transform: uppercase; padding: 8px 10px; border: 1px solid #e2e8f0; text-align: center; overflow: hidden; }
         .data-table td { padding: 7px 10px; border: 1px solid #e2e8f0; font-size: 9.5px; color: #1e293b; vertical-align: middle; overflow: hidden; }
         .data-table th:last-child,
         .data-table td:last-child { padding-right: 14px; }
@@ -406,7 +406,7 @@ ob_start();
         .badge-untung { background: #d1fae5; color: #047857; }
         .badge-rugi { background: #fee2e2; color: #b91c1c; }
         .empty-cell { padding: 28px 12px; text-align: center; color: #64748b; font-size: 11px; background: #f8fafc; }
-        .total-row td { background: #1e1b4b; color: #ffffff; font-weight: bold; font-size: 10px; padding: 9px 8px; border: 1px solid #1e1b4b; }
+        .total-row td { background: transparent; color: #1e1b4b; font-weight: bold; font-size: 10px; padding: 9px 8px; border: 1px solid #e2e8f0; }
         .total-amount { font-size: 12px; color: #c4a35a; }
         .sign-table { width: 100%; border-collapse: collapse; margin-top: 28px; }
         .sign-box { width: 46%; text-align: center; vertical-align: top; font-size: 9px; color: #64748b; }

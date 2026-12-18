@@ -313,13 +313,25 @@
    =========================== */
 
 .report-sales-card .report-filter .col-md-3.d-flex.align-items-end,
-.report-sales-card .report-filter .col-md-2.d-flex.align-items-end {
+.report-sales-card .report-filter .col-md-2.d-flex.align-items-end,
+.report-sales-card .report-filter .col-md-4.d-flex.align-items-end {
     gap: 8px;
 }
 
 .report-sales-card .report-filter button[id$="ExcelBtn"],
 .report-sales-card .report-filter button[id$="PdfBtn"] {
     flex: 1 1 0;
+}
+
+.report-sales-card .report-filter .report-export-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding-right: 8px;
+    padding-left: 8px;
+    white-space: nowrap;
 }
 
 .report-sales-card .report-filter button[id$="ExcelBtn"] .excel-label {
