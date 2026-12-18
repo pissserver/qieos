@@ -39,6 +39,22 @@
         vertical-align:middle;
     }
 
+    .table-row-number{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:30px;
+        height:30px;
+        padding:0 8px;
+        border:1px solid #dbe2ea;
+        border-radius:9px;
+        background:#f8fafc;
+        color:#64748b;
+        font-size:10px;
+        font-weight:800;
+        font-variant-numeric:tabular-nums;
+    }
+
     .history-row td:first-child{
         border-radius:14px 0 0 14px;
     }
@@ -402,6 +418,22 @@
         border:none;
         border-bottom:1px solid #f1f5f9;
         border-radius:0;
+    }
+
+    .rd-list .detail-index{
+        flex:0 0 26px;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        width:26px;
+        height:26px;
+        border:1px solid #dbe2ea;
+        border-radius:8px;
+        background:#f8fafc;
+        color:#64748b;
+        font-size:9px;
+        font-weight:800;
+        font-variant-numeric:tabular-nums;
     }
 
     .rd-list .detail-item:last-child{

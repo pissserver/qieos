@@ -2,6 +2,83 @@
 include '../../sessions/session.php';
 include __DIR__ . '/components/data/purchase-number.php';
 
+$restockRequestContext = null;
+$restockRequestError = '';
+$requestContextId = isset($_GET['request_id']) ? (int)$_GET['request_id'] : 0;
+if($requestContextId > 0){
+    $requestResult = mysqli_query($conn, "
+        SELECT id, code
+        FROM stock_requests
+        WHERE id = $requestContextId
+          AND status = 'pending'
+        LIMIT 1
+    ");
+
+    if(!$requestResult){
+        error_log('Restock request context lookup failed: ' . mysqli_error($conn));
+        $restockRequestError = 'Konteks request tidak dapat dimuat. Silakan kembali ke halaman transfer.';
+    }else{
+        $request = mysqli_fetch_assoc($requestResult);
+        if(!$request){
+            $restockRequestError = 'Request tidak ditemukan atau sudah diproses.';
+        }else{
+            $requestItemsResult = mysqli_query($conn, "
+                SELECT
+                    i.product_id,
+                    SUM(i.qty) AS requested_qty,
+                    p.name,
+                    p.code AS product_code,
+                    p.unit,
+                    COALESCE(warehouse.total, 0) AS warehouse_stock
+                FROM stock_request_items i
+                JOIN products p ON p.id = i.product_id
+                LEFT JOIN (
+                    SELECT product_id, SUM(remaining_qty) AS total
+                    FROM purchase_items
+                    WHERE deleted_at IS NULL
+                    GROUP BY product_id
+                ) warehouse ON warehouse.product_id = i.product_id
+                WHERE i.request_id = $requestContextId
+                GROUP BY i.product_id, p.name, p.code, p.unit, warehouse.total
+                ORDER BY MIN(i.id) ASC
+            ");
+
+            if(!$requestItemsResult){
+                error_log('Restock request items lookup failed: ' . mysqli_error($conn));
+                $restockRequestError = 'Rincian kekurangan stok tidak dapat dimuat.';
+            }else{
+                $restockRequestContext = [
+                    'id' => (int)$request['id'],
+                    'code' => $request['code'],
+                    'shortages' => [],
+                    'items' => []
+                ];
+                while($requestItem = mysqli_fetch_assoc($requestItemsResult)){
+                    $requestedQty = (int)$requestItem['requested_qty'];
+                    $warehouseStock = (int)$requestItem['warehouse_stock'];
+                    $shortage = max(0, $requestedQty - $warehouseStock);
+                    if($shortage <= 0) continue;
+
+                    $restockRequestContext['shortages'][] = [
+                        'product_id' => (int)$requestItem['product_id'],
+                        'name' => $requestItem['name'],
+                        'code' => $requestItem['product_code'],
+                        'unit' => $requestItem['unit'],
+                        'requested_qty' => $requestedQty,
+                        'warehouse_stock' => $warehouseStock,
+                        'shortage' => $shortage
+                    ];
+                    $restockRequestContext['items'][] = [
+                        'product_id' => (int)$requestItem['product_id'],
+                        'shortage' => $shortage,
+                        'unit' => $requestItem['unit']
+                    ];
+                }
+            }
+        }
+    }
+}
+
 $formNumber = next_purchase_form_number($conn);
 if($formNumber === false){
     die('Gagal membuat nomor form: ' . mysqli_error($conn));
@@ -147,6 +224,61 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                                 <li><span class="purchase-flow-number">05</span><span>Restock ke gudang</span></li>
                             </ol>
                         </section>
+                        <?php if($restockRequestError !== ''): ?>
+                        <section class="restock-request-context restock-request-context-error" role="alert">
+                            <span class="restock-request-context-icon" aria-hidden="true"><i class="fas fa-circle-exclamation"></i></span>
+                            <div class="restock-request-context-copy">
+                                <strong>Request tidak tersedia</strong>
+                                <span><?= htmlspecialchars($restockRequestError, ENT_QUOTES, 'UTF-8') ?></span>
+                            </div>
+                            <a class="restock-request-back" href="transfer.php">
+                                <i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke transfer
+                            </a>
+                        </section>
+                        <?php elseif($restockRequestContext): ?>
+                        <section class="restock-request-context<?= empty($restockRequestContext['shortages']) ? ' restock-request-context-ready' : '' ?>" aria-labelledby="restockRequestTitle">
+                            <div class="restock-request-context-top">
+                                <span class="restock-request-context-icon" aria-hidden="true">
+                                    <i class="fas <?= empty($restockRequestContext['shortages']) ? 'fa-circle-check' : 'fa-boxes-stacked' ?>"></i>
+                                </span>
+                                <div class="restock-request-context-copy">
+                                    <span class="restock-request-kicker">PELENGKAP REQUEST STOK</span>
+                                    <strong id="restockRequestTitle"><?= htmlspecialchars($restockRequestContext['code'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <span>
+                                        <?php if(empty($restockRequestContext['shortages'])): ?>
+                                            Stok gudang kini mencukupi. Kembali ke transfer untuk menyetujui request.
+                                        <?php else: ?>
+                                            Qty kekurangan sudah disiapkan di form. Lengkapi harga, proses pembelian, lalu restock ke gudang.
+                                        <?php endif; ?>
+                                    </span>
+                                </div>
+                                <a class="restock-request-back" href="transfer.php">
+                                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke transfer
+                                </a>
+                            </div>
+                            <?php if(!empty($restockRequestContext['shortages'])): ?>
+                            <div class="restock-request-items">
+                                <?php foreach($restockRequestContext['shortages'] as $shortage): ?>
+                                <div class="restock-request-item">
+                                    <span class="restock-request-product">
+                                        <strong><?= htmlspecialchars($shortage['name'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                        <small><?= htmlspecialchars($shortage['code'], ENT_QUOTES, 'UTF-8') ?></small>
+                                    </span>
+                                    <span class="restock-request-quantity">
+                                        Gudang <?= number_format($shortage['warehouse_stock']) ?>
+                                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                        Request <?= number_format($shortage['requested_qty']) ?>
+                                    </span>
+                                    <span class="restock-request-needed">
+                                        <strong><?= number_format($shortage['shortage']) ?></strong>
+                                        <?= htmlspecialchars($shortage['unit'] ?: 'qty', ENT_QUOTES, 'UTF-8') ?> kurang
+                                    </span>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endif; ?>
+                        </section>
+                        <?php endif; ?>
                         <div class="purchase-form-preview">
                             <div class="purchase-form-identity">
                                 <span class="purchase-form-icon" aria-hidden="true"><i class="fas fa-file-invoice"></i></span>
@@ -206,6 +338,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
 
                                 <div class="col-md-3 item-product">
                                     <div class="input-group-modern">
+                                        <div class="item-number" aria-label="Nomor item">01</div>
                                         <div class="input-icon input-icon-product">
                                             <i class="fas fa-box"></i>
                                         </div>
@@ -462,6 +595,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         row.innerHTML = `
             <div class="col-md-3 item-product">
                 <div class="input-group-modern">
+                    <div class="item-number" aria-label="Nomor item">01</div>
                     <div class="input-icon input-icon-product"><i class="fas fa-box"></i></div>
                     <select name="product_id[]" class="form-control product-select" placeholder="Nama Produk" required>
                         ${buildProductOptions('')}
@@ -497,6 +631,10 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
 
     // Daftar produk untuk dropdown dinamis (semua kecuali Additional)
     var PRODUCT_LIST = <?= json_encode(array_values($products), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    var RESTOCK_REQUEST_ITEMS = <?= json_encode(
+        $restockRequestContext ? $restockRequestContext['items'] : [],
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
 
     function updatePurchaseItemCount(){
         const selectedCount = document.querySelectorAll('#itemsContainer .product-select option:checked:not([value=""])').length;
@@ -504,6 +642,15 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         if(countLabel){
             countLabel.textContent = selectedCount + ' produk dipilih';
         }
+        updatePurchaseItemNumbers(document.getElementById('itemsContainer'));
+    }
+
+    function updatePurchaseItemNumbers(container){
+        if(!container) return;
+        container.querySelectorAll('.item-row').forEach(function(row, index){
+            const number = row.querySelector('.item-number');
+            if(number) number.textContent = String(index + 1).padStart(2, '0');
+        });
     }
 
     function updateEditPurchaseTotal(){
@@ -694,12 +841,14 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         let selectedSupplierId = $supplier.data('selected') || '';
         refreshSupplierOptions($supplier, selectedSupplierId);
         applySupplierSelect2($supplier);
+        updatePurchaseItemNumbers(document.getElementById('itemsContainerEdit'));
     }
 
     document.addEventListener('DOMContentLoaded', function(){
         document.querySelectorAll('#itemsContainer .product-select').forEach(initProductSelect);
         document.querySelectorAll('#itemsContainer .unit-select').forEach(initUnitSelect);
         updatePurchaseItemCount();
+        updatePurchaseItemNumbers(document.getElementById('itemsContainer'));
     });
 
     const panelToggle = document.getElementById('panelToggle');
@@ -795,7 +944,9 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                (lihat bawah) + overflow-x pada kolom tabel. */
             autoWidth: false,
 
-            order: [[0, 'desc']],
+            /* Pertahankan urutan server: data descending dan nomor urut
+               ascending dari baris paling atas. */
+            order: [],
             ordering: true,
             language:{
                 search:"",
@@ -1104,6 +1255,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
 
                 <div class="col-md-3 item-product">
                     <div class="input-group-modern">
+                        <div class="item-number" aria-label="Nomor item">01</div>
                         <div class="input-icon input-icon-product">
                             <i class="fas fa-box"></i>
                         </div>
@@ -1176,11 +1328,13 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             .getElementById('itemsContainer')
             .insertAdjacentHTML('beforeend', html);
 
-        let last = document.querySelector('#itemsContainer .item-row:last-child select.product-select');
+        const row = document.querySelector('#itemsContainer .item-row:last-child');
+        let last = row.querySelector('select.product-select');
         initProductSelect(last);
-        let lastUnit = document.querySelector('#itemsContainer .item-row:last-child select.unit-select');
+        let lastUnit = row.querySelector('select.unit-select');
         initUnitSelect(lastUnit);
         updatePurchaseItemCount();
+        return row;
     }
 
     function addItemEdit()
@@ -1195,6 +1349,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                 <div class="row g-3 align-items-end">
                 <div class="col-md-4 item-product">
                     <div class="input-group-modern">
+                        <div class="item-number" aria-label="Nomor item">01</div>
                         <div class="input-icon input-icon-product">
                             <i class="fas fa-box"></i>
                         </div>
@@ -1276,6 +1431,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         let lastUnit = document.querySelector('#itemsContainerEdit .item-row:last-child select.unit-select');
         applyUnitSelect2($(lastUnit));
         updateEditPurchaseTotal();
+        updatePurchaseItemNumbers(document.getElementById('itemsContainerEdit'));
     }
 
     function removeItem(button)
@@ -1283,7 +1439,42 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         button.closest('.item-row').remove();
         updatePurchaseItemCount();
         updateEditPurchaseTotal();
+        updatePurchaseItemNumbers(document.getElementById('itemsContainer'));
+        updatePurchaseItemNumbers(document.getElementById('itemsContainerEdit'));
     }
+
+    function prefillRequestShortages(){
+        if(!RESTOCK_REQUEST_ITEMS.length) return;
+
+        const container = document.getElementById('itemsContainer');
+        container.querySelectorAll('.product-select, .unit-select').forEach(function(select){
+            const $select = $(select);
+            if($select.hasClass('select2-hidden-accessible')) $select.select2('destroy');
+        });
+        container.innerHTML = '';
+
+        RESTOCK_REQUEST_ITEMS.forEach(function(item){
+            const row = addItem();
+            const productSelect = row.querySelector('.product-select');
+            productSelect.value = String(item.product_id);
+            $(productSelect).trigger('change');
+
+            const unitSelect = row.querySelector('.unit-select');
+            const availableUnits = PRODUCT_UNITS[String(item.product_id)] || [];
+            const preferredUnit = availableUnits.find(function(unit){
+                return String(unit).toLowerCase() === String(item.unit || '').toLowerCase();
+            }) || availableUnits[0] || '';
+            $(unitSelect).val(preferredUnit).trigger('change');
+
+            row.querySelector('input[name="qty_buy[]"]').value = String(item.shortage);
+            row.querySelector('input[name="price_buy[]"]').placeholder = 'Isi total harga pembelian';
+        });
+
+        updatePurchaseItemCount();
+        updatePurchaseItemNumbers(container);
+    }
+
+    prefillRequestShortages();
 </script>
 
 <!-- Script Edit -->

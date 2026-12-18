@@ -2,10 +2,10 @@
    RIWAYAT REQUEST - MOBILE MINIMALIS 2 BARIS
    Salinan persis dari sales-stock.css (blok .request-stock-card)
    supaya kartu riwayat transfer sama dengan sales-stock.php.
-   Hanya blok mobile; desktop tetap pakai history-request-table.css.
+   Hanya blok mobile/tablet; desktop tetap pakai history-request-table.css.
    ========================================================= */
 
-@media (max-width:575.98px){
+@media (max-width:991.98px){
 
     .transfer-history-card #requestHistory{
         width:100% !important;
@@ -32,12 +32,12 @@
 
     .transfer-history-card #requestHistory tbody > tr.history-row{
         display:grid !important;
-        grid-template-columns:minmax(0,1fr) auto auto;
+        grid-template-columns:30px minmax(0,1fr) auto auto;
         grid-template-areas:
-            "code   status actions"
-            "meta   date   qty";
+            "number code   status actions"
+            "number meta   date   qty";
         align-items:center;
-        gap:5px 8px;
+        gap:5px 7px;
         width:100%;
         margin:0;
         padding:11px 12px;
@@ -59,11 +59,20 @@
         vertical-align:middle;
     }
 
-    .transfer-history-card .history-row > td:nth-child(1){ grid-column:1; grid-row:1 / span 2; min-width:0; }
-    .transfer-history-card .history-row > td:nth-child(2){ grid-area:qty; justify-self:end; }
-    .transfer-history-card .history-row > td:nth-child(3){ grid-area:status; justify-self:end; }
-    .transfer-history-card .history-row > td:nth-child(4){ grid-area:date; justify-self:start; min-width:0; }
-    .transfer-history-card .history-row > td:nth-child(5){ grid-area:actions; justify-self:end; }
+    .transfer-history-card .history-row > td:nth-child(1){ grid-area:number; align-self:start; justify-self:center; min-width:0; }
+    .transfer-history-card .history-row > td:nth-child(2){ grid-area:code; justify-self:start; min-width:0; }
+    .transfer-history-card .history-row > td:nth-child(3){ grid-area:qty; justify-self:end; }
+    .transfer-history-card .history-row > td:nth-child(4){ grid-area:status; justify-self:end; }
+    .transfer-history-card .history-row > td:nth-child(5){ grid-area:date; justify-self:start; min-width:0; }
+    .transfer-history-card .history-row > td:nth-child(6){ grid-area:actions; justify-self:end; }
+
+    .transfer-history-card .history-row .table-row-number{
+        min-width:28px;
+        height:28px;
+        padding:0 6px;
+        border-radius:8px;
+        font-size:9px;
+    }
 
     .transfer-history-card #requestHistory.table-hover > tbody > tr.history-row:hover > *{
         background-color:transparent !important;
@@ -89,7 +98,7 @@
         background:none;
         box-shadow:none;
         color:#0f172a;
-        font-size:clamp(11px,3.4vw,12.5px);
+        font-size:clamp(10.5px,3.2vw,12px);
         font-weight:800;
         letter-spacing:0;
         white-space:normal;
@@ -160,7 +169,7 @@
         border:none;
         background:none;
         color:#4338ca;
-        font-size:10.5px;
+        font-size:9.5px;
         font-weight:800;
         white-space:nowrap;
     }
@@ -175,7 +184,7 @@
         gap:4px;
         padding:3px 7px;
         border-radius:8px;
-        font-size:9px;
+        font-size:8.5px;
         font-weight:700;
         white-space:nowrap;
     }
@@ -206,9 +215,9 @@
 
     .transfer-history-card .history-row .act-btn,
     .transfer-history-card .history-row .lock-hint{
-        flex:0 0 27px;
-        width:27px;
-        height:27px;
+        flex:0 0 26px;
+        width:26px;
+        height:26px;
         border-radius:8px;
         font-size:10px;
     }

@@ -79,7 +79,7 @@
         animation: catalog-success-reveal .4s .44s ease-out both;
     }
 
-    .catalog-payment-success.is-open .catalog-payment-success-okay {
+    .catalog-payment-success.is-open .catalog-payment-success-actions {
         animation: catalog-success-reveal .4s .51s ease-out both;
     }
 
@@ -317,11 +317,39 @@
         font-weight: 800;
     }
 
-    .catalog-payment-success-okay {
-        width: 100%;
+    .catalog-payment-success-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .catalog-payment-success-action {
+        display: inline-flex;
+        min-width: 0;
         min-height: 50px;
-        border: 0;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 12px;
         border-radius: 12px;
+        font-size: 14px;
+        font-weight: 750;
+        transition: background .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+
+    .catalog-payment-success-print {
+        border: 1px solid #dce2ea;
+        background: #f8fafc;
+        color: #263449;
+    }
+
+    .catalog-payment-success-print:hover {
+        border-color: #cbd5e1;
+        background: #eef2f7;
+    }
+
+    .catalog-payment-success-continue {
+        border: 0;
         background: linear-gradient(125deg, #f7ca67, #efb840);
         color: #172033;
         font-size: 15px;
@@ -330,12 +358,12 @@
         transition: background .18s ease, box-shadow .18s ease;
     }
 
-    .catalog-payment-success-okay:hover {
+    .catalog-payment-success-continue:hover {
         background: linear-gradient(125deg, #f2bf4f, #e8aa2e);
         box-shadow: 0 6px 16px rgba(166, 115, 25, .24);
     }
 
-    .catalog-payment-success-okay:focus-visible {
+    .catalog-payment-success-action:focus-visible {
         outline: 3px solid #e6c46f;
         outline-offset: 3px;
     }
@@ -345,7 +373,7 @@
         .catalog-payment-success *,
         .catalog-payment-success-icon::before,
         .catalog-payment-success-panel,
-        .catalog-payment-success-okay {
+        .catalog-payment-success-action {
             animation: none !important;
             transition: none !important;
         }

@@ -1,6 +1,7 @@
 <?php
 include '../sessions/session.php';
 
+$closeAfterPrint = isset($_GET['close_after_print']) && $_GET['close_after_print'] === '1';
 $order_id = $_GET['id'];
 
 $user = mysqli_query($conn, "
@@ -148,6 +149,11 @@ $details = mysqli_query($conn, "
 
     <script>
         window.onload = function() {
+            <?php if ($closeAfterPrint): ?>
+                window.addEventListener('afterprint', function() {
+                    window.close();
+                }, { once: true });
+            <?php endif; ?>
             setTimeout(() => {
                 window.print();
             }, 300); // delay biar render dulu

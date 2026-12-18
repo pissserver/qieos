@@ -93,6 +93,9 @@
         <script>
             var lastPendingHtml = '';
             var pendingLoading = false;
+            var lastHistoryHtml = '';
+            var historyLoading = false;
+            var historyReloadRequested = false;
 
             function normalizeHtml(html){
                 return (html || '').replace(/\s+/g, ' ').trim();
@@ -231,7 +234,15 @@
                 return ht;
             }
 
-            function loadHistory(){
+            function loadHistory(force){
+                if(historyLoading){
+                    if(force) historyReloadRequested = true;
+                    return;
+                }
+                if(!force && !canPollPending()) return;
+
+                historyLoading = true;
+
                 /* --- Ambil state SEBELUM markup ditimpa ----------------------------
                    Penting diambil di sini: setelah innerHTML diganti, node
                    <table id="requestHistory"> yang lama ikut terbuang.
@@ -240,22 +251,27 @@
                    sudah false dan state-nya tidak bisa diambil lagi.
 
                    Yang penting di halaman ini: loadHistory() dipanggil ulang
-                   setiap kali user menyetujui / menolak request, jadi tanpa ini
+                   setiap kali user menyetujui request, jadi tanpa ini
                    tabel lompat balik ke halaman 1 DAN filter pencarian ikut
                    hilang tepat di momen user sedang menelusuri history. */
-                const prev = $.fn.DataTable.isDataTable('#requestHistory')
-                    ? $('#requestHistory').DataTable()
-                    : null;
-
-                const keep = prev ? {
-                    page: prev.page(),
-                    keyword: prev.search(),
-                    length: prev.page.len()
-                } : null;
-
                 fetch('../components/tables/history-request-table.php?view=transfer')
                 .then(res=>res.text())
                 .then(html=>{
+                    var next = normalizeHtml(html);
+                    if(!force && next === lastHistoryHtml) return;
+
+                    lastHistoryHtml = next;
+
+                    const prev = $.fn.DataTable.isDataTable('#requestHistory')
+                        ? $('#requestHistory').DataTable()
+                        : null;
+
+                    const keep = prev ? {
+                        page: prev.page(),
+                        keyword: prev.search(),
+                        length: prev.page.len()
+                    } : null;
+
                     /* destroy dulu, node lama masih terpasang jadi aman. Kalau
                        dibiarkan, instance-nya menumpuk di registry
                        DataTable.settings setiap loadHistory(). Sesudahnya
@@ -276,14 +292,24 @@
                         if(ht && keep){
                             /* Halaman di luar rentang otomatis dikembalikan
                                DataTable ke 0, jadi aman walau baris habis (mis.
-                               request yang tadi baru saja disetujui/menolak
-                               tidak lagi muncul di hasil filter). */
+                               request yang tadi baru saja disetujui tidak lagi
+                               muncul di hasil filter). */
                             ht.page.len(keep.length)
                               .search(keep.keyword)
                               .page(keep.page)
                               .draw(false);
                         }
                     }, 100);
+                })
+                .catch(err=>{
+                    console.error("Load history error:", err);
+                })
+                .then(function(){
+                    historyLoading = false;
+                    if(historyReloadRequested){
+                        historyReloadRequested = false;
+                        loadHistory(true);
+                    }
                 });
             }
 
@@ -350,14 +376,18 @@
             }
 
             loadTable(true);
-            loadHistory();
+            loadHistory(true);
 
             setInterval(function(){
                 loadTable();
+                loadHistory();
             }, 4000);
 
             document.addEventListener('visibilitychange', function(){
-                if (!document.hidden) loadTable();
+                if (!document.hidden){
+                    loadTable();
+                    loadHistory();
+                }
             });
 
 
@@ -378,36 +408,13 @@
                                 window.notifyTransferRequestChanged();
                             }
                             loadTable();
-                            loadHistory();
+                            loadHistory(true);
                         });
                     }
                 });
 
             }
 
-            // REJECT
-            function reject(id){
-
-                QConfirm('Tolak Transfer?', 'Permintaan transfer ini akan ditolak.', {confirmText:'Tolak', icon:'fa-xmark', confirmClass:'q-confirm-btn-danger', iconClass:'q-confirm-icon-danger'}).then(function(ok){
-                    if(ok){
-                        fetch('transfer-action.php?action=reject',{
-                            method:'POST',
-                            headers:{'Content-Type':'application/x-www-form-urlencoded'},
-                            body:'id='+id
-                        })
-                        .then(res=>res.json())
-                        .then(res=>{
-                            QToast(res.status,res.msg,res.status);
-                            if(res.status === 'success' && window.notifyTransferRequestChanged){
-                                window.notifyTransferRequestChanged();
-                            }
-                            loadTable();
-                            loadHistory();
-                        });
-                    }
-                });
-
-            }
         </script>
     </body>
 </html>

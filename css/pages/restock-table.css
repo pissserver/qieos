@@ -4,6 +4,22 @@
         width:100% !important;
     }
 
+    .table-row-number{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:30px;
+        height:30px;
+        padding:0 8px;
+        border:1px solid #dbe2ea;
+        border-radius:9px;
+        background:#f8fafc;
+        color:#64748b;
+        font-size:10px;
+        font-weight:800;
+        font-variant-numeric:tabular-nums;
+    }
+
     #purchaseTable thead th{
         font-size:12px;
         color:#64748b;
@@ -372,7 +388,14 @@
 
         /* kolom data: menduduki seluruh lebar kartu */
         #purchaseTable tbody td:first-child{
-            flex:1 1 100%;
+            flex:0 0 30px;
+            width:30px;
+            min-width:0;
+            overflow:hidden;
+        }
+
+        #purchaseTable tbody td:nth-child(2){
+            flex:1 1 calc(100% - 38px);
             min-width:0;
             overflow:hidden;
         }

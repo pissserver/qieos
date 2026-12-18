@@ -341,7 +341,16 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
                     <span>Total</span>
                     <strong id="orderPaymentSuccessTotal"></strong>
                 </div>
-                <button type="button" id="orderPaymentSuccessOkay" class="catalog-payment-success-okay">OK</button>
+                <div class="catalog-payment-success-actions">
+                    <button type="button" id="orderPaymentSuccessPrint" class="catalog-payment-success-action catalog-payment-success-print">
+                        <i class="fas fa-print" aria-hidden="true"></i>
+                        <span>Print</span>
+                    </button>
+                    <button type="button" id="orderPaymentSuccessContinue" class="catalog-payment-success-action catalog-payment-success-continue">
+                        <i class="fas fa-store" aria-hidden="true"></i>
+                        <span>Lanjut</span>
+                    </button>
+                </div>
             </div>
         </section>
     </div>
@@ -536,7 +545,8 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
         }
 
         const orderPaymentSuccessSheet = document.getElementById('orderPaymentSuccessSheet');
-        const orderPaymentSuccessOkay = document.getElementById('orderPaymentSuccessOkay');
+        const orderPaymentSuccessPrint = document.getElementById('orderPaymentSuccessPrint');
+        const orderPaymentSuccessContinue = document.getElementById('orderPaymentSuccessContinue');
         let orderPaymentSuccessReceiptUrl = '';
 
         function showOrderPaymentSuccess(details) {
@@ -559,23 +569,41 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
             document.body.classList.add('catalog-payment-success-open');
             requestAnimationFrame(function() {
                 orderPaymentSuccessSheet.classList.add('is-open');
-                orderPaymentSuccessOkay.focus();
+                orderPaymentSuccessPrint.focus();
             });
         }
 
-        orderPaymentSuccessOkay.addEventListener('click', function() {
-            if (orderPaymentSuccessReceiptUrl) {
-                const receiptWindow = window.open(orderPaymentSuccessReceiptUrl, '_blank');
-                if (receiptWindow) receiptWindow.focus();
-            }
-
+        orderPaymentSuccessPrint.addEventListener('click', function() {
             orderPaymentSuccessSheet.classList.remove('is-open');
             orderPaymentSuccessSheet.setAttribute('aria-hidden', 'true');
-            const closeDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460;
-            window.setTimeout(function() {
-                document.body.classList.remove('catalog-payment-success-open');
-                orderPaymentSuccessSheet.hidden = true;
-            }, closeDelay);
+            document.body.classList.remove('catalog-payment-success-open');
+            orderPaymentSuccessSheet.hidden = true;
+
+            if (!orderPaymentSuccessReceiptUrl) {
+                QToast('Gagal!', 'Struk transaksi tidak tersedia.', 'error');
+                window.setTimeout(function() {
+                    window.location.assign('catalog.php');
+                }, 1000);
+                return;
+            }
+
+            const receiptUrl = new URL(orderPaymentSuccessReceiptUrl, window.location.href);
+            receiptUrl.searchParams.set('close_after_print', '1');
+            const receiptWindow = window.open(receiptUrl.href, '_blank');
+            if (!receiptWindow) {
+                QToast('Gagal!', 'Izinkan pop-up untuk membuka struk.', 'error');
+                window.setTimeout(function() {
+                    window.location.assign('catalog.php');
+                }, 1000);
+                return;
+            }
+
+            receiptWindow.focus();
+            window.location.assign('catalog.php');
+        });
+
+        orderPaymentSuccessContinue.addEventListener('click', function() {
+            window.location.assign('catalog.php');
         });
 
         function orderPaymentPrepareReceiptWindow(id, useSuccessSheet) {

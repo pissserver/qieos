@@ -118,11 +118,12 @@ ob_start();
         .c { text-align: center; }
         .r { text-align: right; }
         .l { text-align: left; }
-        .badge { display: inline-block; font-size: 8px; font-weight: bold; letter-spacing: 0.4px; padding: 3px 10px; border-radius: 10px; text-align: center; }
+        .badge { display: block; width: 58px; margin: 0 auto; font-size: 8px; font-weight: bold; line-height: 12px; letter-spacing: 0.4px; padding: 3px 0; border-radius: 10px; text-align: center; vertical-align: middle; }
+        .status-cell { background: #ffffff !important; padding: 0 !important; text-align: center !important; vertical-align: middle !important; }
         .badge-pending { background: #fef3c7; color: #b45309; }
         .badge-approved { background: #d1fae5; color: #047857; }
         .badge-rejected { background: #fee2e2; color: #b91c1c; }
-        .total-row td { background: #1e1b4b; color: #ffffff; font-weight: bold; font-size: 10px; padding: 9px 8px; border: 1px solid #1e1b4b; }
+        .total-row td { background: #ffffff; color: #1e1b4b; font-weight: bold; font-size: 10px; padding: 9px 8px; border: 1px solid #e2e8f0; }
         .sign-table { width: 100%; border-collapse: collapse; margin-top: 28px; }
         .sign-box { width: 46%; text-align: center; vertical-align: top; font-size: 9px; color: #64748b; }
         .sign-title { font-size: 8px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
@@ -191,7 +192,7 @@ ob_start();
                 <td class="c w25"><?= trPdfEscape($it['code']) ?></td>
                 <td class="c w20"><?= (int) $it['qty'] ?> pcs</td>
                 <?php if ($i === 0): ?>
-                <td class="c w15" rowspan="<?= count($items) ?>">
+                <td class="status-cell w15" rowspan="<?= count($items) ?>" style="height: <?= count($items) * 30 ?>px; line-height: <?= count($items) * 30 ?>px;">
                     <?php if ($status === 'pending'): ?>
                         <span class="badge badge-pending">Pending</span>
                     <?php elseif ($status === 'approved'): ?>

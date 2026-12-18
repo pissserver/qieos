@@ -99,46 +99,24 @@
         $items[] = ['product_id'=>$pid, 'qty'=>$qty];
     }
 
-    /* 🔥 VALIDASI STOK GUDANG SETIAP ITEM */
-    foreach($items as $it){
-        $pid = $it['product_id'];
+    if($action === 'update' && $request_id <= 0){
+        echo json_encode([
+            "status"=>"error",
+            "msg"=>"Request ID tidak valid"
+        ]);
+        exit;
+    }
 
-        $stok = mysqli_fetch_assoc(mysqli_query($conn,"
-            SELECT COALESCE(SUM(remaining_qty),0) total
-            FROM purchase_items
-            WHERE product_id = $pid
-            AND deleted_at IS NULL
-        "))['total'];
-
-        if((int)$stok < $it['qty']){
-
-            $p = mysqli_fetch_assoc(mysqli_query($conn,"
-                SELECT name FROM products WHERE id = $pid
-            "));
-
-            $name = (isset($p['name']) && $p['name']) ? $p['name'] : "Produk";
-
-            echo json_encode([
-                "status"=>"error",
-                "msg"=>$name.": stok tidak cukup (sisa: $stok)"
-            ]);
-            exit;
-        }
+    if(!$conn->begin_transaction()){
+        echo json_encode([
+            "status"=>"error",
+            "msg"=>"Gagal memulai transaksi"
+        ]);
+        exit;
     }
 
     /* 🔥 UPDATE */
     if($action === 'update'){
-
-        if($request_id <= 0){
-            echo json_encode([
-                "status"=>"error",
-                "msg"=>"Request ID tidak valid"
-            ]);
-            exit;
-        }
-
-        $conn->begin_transaction();
-
         try {
 
             $cek = mysqli_query($conn,"
@@ -149,6 +127,9 @@
                 FOR UPDATE
             ");
 
+            if(!$cek){
+                throw new Exception(mysqli_error($conn));
+            }
             if(mysqli_num_rows($cek) == 0){
                 throw new Exception("Request tidak ditemukan atau sudah diproses");
             }
@@ -191,8 +172,6 @@
     }
 
     /* 🔥 CREATE (default) */
-    $conn->begin_transaction();
-
     try {
 
         $insert = mysqli_query($conn,"

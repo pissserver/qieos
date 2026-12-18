@@ -663,13 +663,24 @@ if (!defined('BASE_URL')) {
             cartCustomer = null;
         } else {
             let found = custList().find(c => String(c.id) === String(id));
-            cartCustomer = found ? { id: found.id, name: found.name, phone: found.phone } : null;
+            let select = document.getElementById('cartCustomerSelect');
+            let option = select ? Array.from(select.options).find(item => item.value === String(id)) : null;
+            cartCustomer = found
+                ? { id: found.id, name: found.name, phone: found.phone }
+                : (option ? {
+                    id: Number(id),
+                    name: option.dataset.name || option.textContent.trim(),
+                    phone: option.dataset.phone || ''
+                } : null);
         }
 
-        try {
-            if (cartCustomer) localStorage.setItem('cartCustomer', JSON.stringify(cartCustomer));
-            else localStorage.removeItem('cartCustomer');
-        } catch (e) {}
+        const orderEditState = window.catalogOrderEditState;
+        if (!orderEditState || !orderEditState.active) {
+            try {
+                if (cartCustomer) localStorage.setItem('cartCustomer', JSON.stringify(cartCustomer));
+                else localStorage.removeItem('cartCustomer');
+            } catch (e) {}
+        }
 
         // sinkronkan tampilan select2 (mis. setelah checkout mengosongkan cart)
         // JANGAN pakai $(el).select2('val', ...): bridge jQuery Select2 memanggil
@@ -693,6 +704,10 @@ if (!defined('BASE_URL')) {
         }
 
         renderCartCustomer();
+        if (orderEditState && orderEditState.active && !orderEditState.initializing &&
+            typeof orderEditState.onCustomerChange === 'function') {
+            orderEditState.onCustomerChange(cartCustomer);
+        }
     }
 
     function initCartCustomerSelect() {
@@ -729,7 +744,15 @@ if (!defined('BASE_URL')) {
 
         if (qty <= 0) {
             QToast('Tambahkan qty produk terlebih dahulu!', '', 'warning');
-            return;
+            return false;
+        }
+
+        if (typeof window.validateCatalogProductCartAddition === 'function') {
+            const validation = window.validateCatalogProductCartAddition(id, qty, category);
+            if (!validation.allowed) {
+                QToast(validation.title, validation.message, 'warning');
+                return false;
+            }
         }
 
         let imgEl = btn.closest('.product-item')
@@ -765,12 +788,23 @@ if (!defined('BASE_URL')) {
         }
 
         QToast('Ditambahkan', name+' masuk keranjang', 'success');
+        return true;
     }
 
     function updateCart() {
         if (!document.getElementById('cart-items')) return;
 
-        localStorage.setItem('cart', JSON.stringify(cart));
+        const orderEditState = window.catalogOrderEditState;
+        if (!orderEditState || !orderEditState.active) {
+            localStorage.setItem('cart', JSON.stringify(cart));
+        }
+        if (orderEditState && orderEditState.active && !orderEditState.initializing &&
+            typeof orderEditState.onCartChange === 'function') {
+            orderEditState.onCartChange(cart);
+        }
+        if (typeof window.updateCatalogStockControls === 'function') {
+            window.updateCatalogStockControls();
+        }
 
         let count = cart.length;
         let total = 0;
@@ -819,6 +853,10 @@ if (!defined('BASE_URL')) {
 
         cart.forEach((item, index) => {
             let subtotal = item.qty * item.price;
+            const stockLimit = typeof window.catalogProductStockLimit === 'function'
+                ? window.catalogProductStockLimit(item.id)
+                : null;
+            const stockLimitReached = stockLimit !== null && Number(item.qty) >= stockLimit;
 
             total += subtotal;
 
@@ -862,7 +900,9 @@ if (!defined('BASE_URL')) {
                     <div class="cart-qty">
                         <button type="button" aria-label="Kurangi jumlah item" onclick="changeQty(${index}, -1)">-</button>
                         <span>${item.qty}</span>
-                        <button type="button" aria-label="Tambah jumlah item" onclick="changeQty(${index}, 1)">+</button>
+                        <button type="button" data-cart-stock-increase="${index}" aria-label="${stockLimitReached ? 'Stok maksimum tercapai' : 'Tambah jumlah item'}"
+                            ${stockLimitReached ? 'disabled title="Maksimal stok tersedia"' : ''}
+                            onclick="changeQty(${index}, 1)">+</button>
                     </div>
 
                     <!-- RIGHT -->
@@ -890,15 +930,43 @@ if (!defined('BASE_URL')) {
         document.getElementById('cart-items').innerHTML = html;
         document.getElementById('cart-total').innerText = total.toLocaleString();
         if (cartNavTotal) cartNavTotal.innerText = total.toLocaleString('id-ID');
+        updateCartStockControls();
     }
 
-    function changeQty(index, change) {
-        const isAdditional = cart[index].category.toLowerCase() === 'additional';
-        cart[index].qty = isAdditional
-            ? Math.min(9999, cart[index].qty + change)
-            : cart[index].qty + change;
+    function updateCartStockControls() {
+        const container = document.getElementById('cart-items');
+        if (!container) return;
 
-        if (cart[index].qty <= 0) {
+        container.querySelectorAll('[data-cart-stock-increase]').forEach(button => {
+            const item = cart[Number(button.dataset.cartStockIncrease)];
+            if (!item || typeof window.catalogProductStockLimit !== 'function') return;
+            const stockLimit = window.catalogProductStockLimit(item.id);
+            const stockLimitReached = stockLimit !== null && Number(item.qty) >= stockLimit;
+            button.disabled = stockLimitReached;
+            button.setAttribute('aria-label', stockLimitReached ? 'Stok maksimum tercapai' : 'Tambah jumlah item');
+            if (stockLimitReached) button.title = 'Maksimal stok tersedia';
+            else button.removeAttribute('title');
+        });
+    }
+    window.updateCartStockControls = updateCartStockControls;
+
+    function changeQty(index, change) {
+        const item = cart[index];
+        if (!item) return;
+        const isAdditional = String(item.category || '').toLowerCase() === 'additional';
+        if (change > 0 && !isAdditional && typeof window.validateCatalogProductCartAddition === 'function') {
+            const validation = window.validateCatalogProductCartAddition(item.id, change);
+            if (!validation.allowed) {
+                QToast(validation.title, validation.message, 'warning');
+                updateCartStockControls();
+                return;
+            }
+        }
+        item.qty = isAdditional
+            ? Math.min(9999, item.qty + change)
+            : item.qty + change;
+
+        if (item.qty <= 0) {
             cart.splice(index, 1);
         }
 
@@ -919,6 +987,17 @@ if (!defined('BASE_URL')) {
 
     // Checkout
     function checkout(paymentType) {
+        const orderEditState = window.catalogOrderEditState;
+        if (orderEditState && orderEditState.active) {
+            const handler = paymentType === 'debt' ? orderEditState.onSave : orderEditState.onPay;
+            if (typeof handler !== 'function') {
+                QToast('Gagal memproses pesanan', 'Aksi edit pesanan belum siap.', 'error');
+                return;
+            }
+            handler();
+            return;
+        }
+
         if (cart.length === 0) {
             QToast('Keranjang kosong', '', 'warning');
             return;
@@ -978,6 +1057,9 @@ if (!defined('BASE_URL')) {
                     }
 
                     // reset cart
+                    if (paymentType === 'debt' && typeof window.reserveCatalogProductsInWaitingOrder === 'function') {
+                        window.reserveCatalogProductsInWaitingOrder(cart);
+                    }
                     cart = [];
                     cartCustomer = null;
                     localStorage.removeItem('cart');

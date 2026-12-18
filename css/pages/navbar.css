@@ -2952,6 +2952,13 @@ PREMIUM NAVBAR V3
     box-shadow: none;
 }
 
+#cartModal .cart-qty button:disabled {
+    border-color: #e2e8f0;
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
 #cartModal .cart-qty span {
     width: 22px;
     color: #334155;

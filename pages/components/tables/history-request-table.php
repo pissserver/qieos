@@ -42,6 +42,7 @@ LIMIT 20
 
     <thead>
         <tr>
+            <th class="text-center">No</th>
             <th>No. Request</th>
             <th class="text-center">Total Item</th>
             <th class="text-center">Status</th>
@@ -52,6 +53,7 @@ LIMIT 20
 
     <tbody>
 
+    <?php $rowNumber = 1; ?>
     <?php while($d=mysqli_fetch_assoc($q)): ?>
 
     <?php
@@ -112,6 +114,10 @@ LIMIT 20
         data-total="<?= (int)$d['total_items'] ?>"
         data-qty="<?= (int)$d['total_qty'] ?>"
         data-items="<?= $itemsAttr ?>">
+
+        <td class="text-center">
+            <span class="table-row-number"><?= $rowNumber++ ?></span>
+        </td>
 
         <td>
 

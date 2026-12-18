@@ -5,7 +5,7 @@ $q = mysqli_query($conn,"
 SELECT
     r.*,
     u.username AS request_by,
-    COUNT(i.id) AS total_items,
+    COUNT(DISTINCT i.product_id) AS total_items,
     COALESCE(SUM(i.qty),0) AS total_qty
 FROM stock_requests r
 LEFT JOIN stock_request_items i
@@ -41,11 +41,24 @@ ORDER BY r.id DESC
 
 <?php
     $qi = mysqli_query($conn,"
-        SELECT i.qty, p.name, p.code, p.photo
+        SELECT
+            i.product_id,
+            SUM(i.qty) AS qty,
+            p.name,
+            p.code,
+            p.photo,
+            COALESCE(warehouse.total, 0) AS warehouse_stock
         FROM stock_request_items i
         JOIN products p ON p.id = i.product_id
+        LEFT JOIN (
+            SELECT product_id, SUM(remaining_qty) AS total
+            FROM purchase_items
+            WHERE deleted_at IS NULL
+            GROUP BY product_id
+        ) warehouse ON warehouse.product_id = i.product_id
         WHERE i.request_id = {$d['id']}
-        ORDER BY i.id ASC
+        GROUP BY i.product_id, p.name, p.code, p.photo, warehouse.total
+        ORDER BY MIN(i.id) ASC
     ");
 
     $items = [];
@@ -55,6 +68,14 @@ ORDER BY r.id DESC
 
     $reqId    = (int)$d['id'];
     $totalQty = (int)$d['total_qty'];
+    $shortageCount = 0;
+    foreach($items as &$item){
+        $item['qty'] = (int)$item['qty'];
+        $item['warehouse_stock'] = (int)$item['warehouse_stock'];
+        $item['shortage'] = max(0, $item['qty'] - $item['warehouse_stock']);
+        if($item['shortage'] > 0) $shortageCount++;
+    }
+    unset($item);
 ?>
 
 <article class="request-card" data-request-id="<?= $reqId ?>">
@@ -136,13 +157,24 @@ ORDER BY r.id DESC
                     </span>
                 </div>
 
+                <?php if($shortageCount > 0): ?>
+                <div class="request-shortage-notice" role="status">
+                    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>Stok gudang kurang untuk <?= number_format($shortageCount) ?> produk.</span>
+                </div>
+                <?php endif; ?>
+
                 <div class="item-list">
 
-                    <?php foreach($items as $it): ?>
+                    <?php foreach($items as $itemIndex => $it): ?>
 
                     <div class="item-line" title="<?= htmlspecialchars($it['name'] . ' (' . $it['code'] . ')') ?>">
 
                         <div class="item-prod">
+
+                            <span class="item-index" aria-label="Item <?= $itemIndex + 1 ?>">
+                                <?= str_pad($itemIndex + 1, 2, '0', STR_PAD_LEFT) ?>
+                            </span>
 
                             <?php if(!empty($it['photo'])): ?>
                             <img class="item-thumb"
@@ -159,13 +191,26 @@ ORDER BY r.id DESC
                             <div class="item-text">
                                 <span class="item-name"><?= htmlspecialchars($it['name']) ?></span>
                                 <span class="item-code"><?= htmlspecialchars($it['code']) ?></span>
+                                <span class="item-stock-breakdown">
+                                    <span>Gudang <strong><?= number_format($it['warehouse_stock']) ?></strong></span>
+                                </span>
                             </div>
 
                         </div>
 
-                        <span class="item-qty">
-                            <i class="fas fa-cubes" aria-hidden="true"></i>
-                            <?= number_format($it['qty']) ?>
+                        <span class="item-qty-group">
+                            <?php if($it['shortage'] > 0): ?>
+                            <span class="item-shortage-badge"
+                                aria-label="Kurang <?= number_format($it['shortage']) ?>">
+                                <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                                Kurang <?= number_format($it['shortage']) ?>
+                            </span>
+                            <?php endif; ?>
+
+                            <span class="item-qty" aria-label="Request <?= number_format($it['qty']) ?>">
+                                <i class="fas fa-cubes" aria-hidden="true"></i>
+                                <?= number_format($it['qty']) ?> diminta
+                            </span>
                         </span>
 
                     </div>
@@ -182,19 +227,19 @@ ORDER BY r.id DESC
 
     <div class="request-action">
 
-        <button type="button"
-            class="btn-reject"
-            onclick="reject(<?= $reqId ?>)">
-            <i class="fas fa-xmark" aria-hidden="true"></i>
-            Tolak
-        </button>
-
+        <?php if($shortageCount > 0): ?>
+        <a class="btn-restock-shortage" href="restock.php?request_id=<?= $reqId ?>">
+            <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
+            Lengkapi qty produk yang kurang
+        </a>
+        <?php else: ?>
         <button type="button"
             class="btn-approve"
             onclick="approve(<?= $reqId ?>)">
             <i class="fas fa-check" aria-hidden="true"></i>
             Setujui
         </button>
+        <?php endif; ?>
 
     </div>
 

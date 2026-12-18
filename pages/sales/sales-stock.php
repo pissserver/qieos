@@ -297,20 +297,17 @@ while($prod = mysqli_fetch_assoc($pq)){
                 const pid = parseInt(sel.value || 0);
                 const prod = getProduct(pid);
 
-                row.classList.remove("no-stock", "over-stock");
+                row.classList.remove("no-stock");
 
                 if(!prod){
                     chip.className = "stock-chip";
                     stockAmt.textContent = "-";
                     hint.textContent = "";
-                    qty.max = 0;
                     updateSummary();
                     return;
                 }
 
                 const stock = prod.stock;
-                const val = parseInt(qty.value || 0);
-
                 stockAmt.textContent = fmt(stock);
                 hint.textContent = stock > 0 ? "Maks: " + fmt(stock) : "Stok habis";
 
@@ -318,12 +315,6 @@ while($prod = mysqli_fetch_assoc($pq)){
                 if(stock === 0){
                     chip.classList.add("chip-empty");
                     row.classList.add("no-stock");
-                }
-
-                qty.max = stock;
-
-                if(val > stock){
-                    row.classList.add("over-stock");
                 }
 
                 updateSummary();
@@ -388,7 +379,7 @@ while($prod = mysqli_fetch_assoc($pq)){
 
             /* ---------- summary ---------- */
             function updateSummary(){
-                let items = 0, qty = 0, invalid = 0;
+                let items = 0, qty = 0;
 
                 document.querySelectorAll("#itemsContainer .req-item").forEach(function(row){
                     const pid = parseInt(row.querySelector(".item-select").value || 0);
@@ -398,18 +389,12 @@ while($prod = mysqli_fetch_assoc($pq)){
                         items++;
                         qty += val || 0;
 
-                        const prod = getProduct(pid);
-                        if(prod && val > prod.stock){
-                            invalid++;
-                        }
                     }
                 });
 
                 document.getElementById("sumItems").textContent = items;
                 document.getElementById("sumQty").textContent = fmt(qty);
 
-                const btn = document.getElementById("submitBtn");
-                btn.classList.toggle("has-error", invalid > 0);
             }
 
             /* ---------- submit ---------- */
@@ -432,14 +417,6 @@ while($prod = mysqli_fetch_assoc($pq)){
                 if(items.length === 0){
                     QToast("Error", "Silakan pilih minimal 1 produk", "error");
                     return;
-                }
-
-                for(const it of items){
-                    const prod = getProduct(it.product_id);
-                    if(it.qty > prod.stock){
-                        QToast("Error", prod.name + " melebihi stok gudang (" + fmt(prod.stock) + ")", "error");
-                        return;
-                    }
                 }
 
                 const btn = document.getElementById("submitBtn");

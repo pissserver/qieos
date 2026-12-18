@@ -22,14 +22,6 @@ if (!defined('BASE_URL')) {
         return viewport ? viewport.height : window.innerHeight;
     }
 
-    function setKeyboardBaselineHeight(height) {
-        keyboardBaselineHeight = height;
-        var baselineHeight = Math.max(height, window.innerHeight);
-        document.documentElement.style.setProperty('--app-keyboard-baseline-height', baselineHeight + 'px');
-    }
-
-    setKeyboardBaselineHeight(keyboardBaselineHeight);
-
     function updateViewport() {
         var height = getViewportHeight();
         var visibleHeight = getVisibleViewportHeight();
@@ -40,21 +32,21 @@ if (!defined('BASE_URL')) {
         }
 
         if (!hasEditableFocus || visibleHeight > keyboardBaselineHeight) {
-            setKeyboardBaselineHeight(visibleHeight);
+            keyboardBaselineHeight = visibleHeight;
         }
     }
 
     document.addEventListener('focusin', function (event) {
         if (!event.target.matches(editableSelector)) return;
         hasEditableFocus = true;
-        setKeyboardBaselineHeight(Math.max(keyboardBaselineHeight, getVisibleViewportHeight()));
+        keyboardBaselineHeight = Math.max(keyboardBaselineHeight, getVisibleViewportHeight());
         updateViewport();
     });
 
     document.addEventListener('focusout', function () {
         window.setTimeout(function () {
             hasEditableFocus = !!document.activeElement && document.activeElement.matches(editableSelector);
-            if (!hasEditableFocus) setKeyboardBaselineHeight(getVisibleViewportHeight());
+            if (!hasEditableFocus) keyboardBaselineHeight = getVisibleViewportHeight();
             updateViewport();
         }, 100);
     });

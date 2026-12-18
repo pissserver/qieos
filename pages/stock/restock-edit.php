@@ -236,7 +236,7 @@ function buildUnitOptions($productUnits, $productId, $current){
 
     <div id="itemsContainerEdit">
 
-        <?php foreach($items as $d){ ?>
+        <?php foreach($items as $itemIndex => $d){ ?>
 
         <div class="item-row mb-3 border rounded-3 p-3">
 
@@ -247,6 +247,7 @@ function buildUnitOptions($productUnits, $productId, $current){
             <div class="row g-3 align-items-end">
             <div class="col-md-4 item-product">
                 <div class="input-group-modern">
+                    <div class="item-number" aria-label="Nomor item"><?= str_pad($itemIndex + 1, 2, '0', STR_PAD_LEFT) ?></div>
                     <div class="input-icon input-icon-product">
                         <i class="fas fa-box"></i>
                     </div>
