@@ -144,12 +144,12 @@ switch ($role) {
         break;
 
     default: // staff kasir
-        $sections['UMUM'] = array('dashboard', 'pencarian', 'whatsnew', 'chat', 'keranjang', 'omzet', 'profil');
+        $sections['UMUM'] = array('pencarian', 'whatsnew', 'chat', 'keranjang', 'omzet', 'profil');
         $sections['MASTER'] = array('master-customer');
         $sections['KANTIN'] = array('stok-kantin', 'katalog', 'pesanan');
         $sections['TENANT'] = array('tenant');
         $sections['REKAP'] = array('rekap');
-        $sections['LAINNYA'] = array('update', 'guide', 'database-schema');
+        $sections['LAINNYA'] = array('update', 'guide');
         break;
 }
 

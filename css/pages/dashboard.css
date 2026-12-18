@@ -258,6 +258,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif}
 .mini-box .mini-lbl{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-top:5px}
 
 @media(max-width:1199px){.st4{grid-template-columns:repeat(2,1fr)}.st3{grid-template-columns:repeat(2,1fr)}.g21,.g11{grid-template-columns:1fr}}
+@media(max-width:991.98px){.content{padding-top:20px}}
 @media(max-width:768px){
     .dash-hdr{padding:20px 20px 20px;border-radius:20px}
     .dash-hdr h1{font-size:1.4rem}

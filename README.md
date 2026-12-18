@@ -89,7 +89,7 @@ Sistem memiliki **3 tingkatan user role**:
 
 | Fitur / Modul                            | Developer | Administrator |   Staff Kasir    |
 | ---------------------------------------- | :-------: | :-----------: | :--------------: |
-| **Dashboard**                            |    ✅     |      ✅       |        ✅        |
+| **Dashboard**                            |    ✅     |      ✅       |        ❌        |
 | **Pencarian Global & Chat**              |    ✅     |      ✅       |        ✅        |
 | **Master Produk**                        |    ✅     |   🔜 Segera   |        ❌        |
 | **Master Unit**                          |    ✅     |   🔜 Segera   |        ❌        |
@@ -110,7 +110,8 @@ Sistem memiliki **3 tingkatan user role**:
 | **Rekap Penjualan & Tenant**             |    ✅     |      ❌       |        ✅        |
 | **Laporan Penjualan & Tenant**           |    ✅     |   🔜 Segera   |        ❌        |
 | **Update Log (Changelog)**               | ✅ (CRUD) |   👁️ (View)   |    👁️ (View)     |
-| **Guide & Database Schema**              |    ✅     |      ✅       |        ✅        |
+| **Guide**                                |    ✅     |      ✅       |        ✅        |
+| **Database Schema**                      |    ✅     |      ✅       |        ❌        |
 
 _🔜 = Coming Soon (dalam pengembangan, diperkirakan rilis akhir 2026)_
 

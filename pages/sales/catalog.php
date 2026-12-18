@@ -517,7 +517,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                         <input
                                             type="text"
                                             id="qty-<?php echo $row['id']; ?>"
-                                            value="0"
+                                            value="1"
                                             class="qty-mini-input"
                                             data-stock="<?php echo $tracksStock ? (int) $row['stock'] : 9999; ?>"
                                             inputmode="numeric"
@@ -561,7 +561,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                         <button type="button" class="mobile-qty-btn" <?= $outOfStock ? 'disabled' : ''; ?> aria-label="Kurangi jumlah <?= $escapeCatalogHtml($row['name']); ?>" onclick="decreaseQty('<?php echo $row['id']; ?>')">
                                             <i class="fas fa-minus"></i>
                                         </button>
-                                        <input type="text" id="mqty-<?php echo $row['id']; ?>" value="0"
+                                        <input type="text" id="mqty-<?php echo $row['id']; ?>" value="1"
                                             class="mobile-qty-val" data-stock="<?php echo $tracksStock ? (int) $row['stock'] : 9999; ?>"
                                             inputmode="numeric" pattern="[0-9]*" autocomplete="off"
                                             <?= $outOfStock ? 'disabled' : ''; ?>
@@ -654,7 +654,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             <button type="button" id="catalogProductQtyDecrease" aria-label="Kurangi jumlah produk" onclick="adjustCatalogProductDetailQty(-1)">
                                 <i class="fas fa-minus" aria-hidden="true"></i>
                             </button>
-                            <input type="text" id="catalogProductDetailQty" value="0" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Jumlah produk" oninput="syncCatalogProductDetailQty(this)" onblur="normalizeCatalogProductDetailQty(this)">
+                            <input type="text" id="catalogProductDetailQty" value="1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Jumlah produk" oninput="syncCatalogProductDetailQty(this)" onblur="normalizeCatalogProductDetailQty(this)">
                             <button type="button" id="catalogProductQtyIncrease" aria-label="Tambah jumlah produk" onclick="adjustCatalogProductDetailQty(1)">
                                 <i class="fas fa-plus" aria-hidden="true"></i>
                             </button>
@@ -841,11 +841,11 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         function normalizeQty(id, source) {
             syncQty(id, source);
             if (source.value === '') {
-                source.value = '0';
+                source.value = '1';
                 let dInput = document.getElementById('qty-' + id);
                 let mInput = document.getElementById('mqty-' + id);
-                if (dInput) dInput.value = '0';
-                if (mInput) mInput.value = '0';
+                if (dInput) dInput.value = '1';
+                if (mInput) mInput.value = '1';
             }
         }
 
@@ -897,7 +897,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             document.getElementById('catalogProductQuantity').hidden = false;
             document.getElementById('catalogProductRecipeButton').hidden = category.toLowerCase() !== 'racikan';
             detailQuantity.dataset.stock = String(stockTracked ? stock : 9999);
-            detailQuantity.value = savedQuantity ? (savedQuantity.value || '0') : '0';
+            detailQuantity.value = savedQuantity ? (savedQuantity.value || '1') : '1';
             syncCatalogProductDetailStock(card, stock);
 
             bootstrap.Modal.getOrCreateInstance(modalElement).show();
@@ -979,7 +979,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
 
             addToCart(addButton, id, name, card.dataset.price, category);
 
-            quantity.value = '0';
+            quantity.value = '1';
             syncQty(id, quantity);
         }
 
@@ -1045,7 +1045,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             addToCart(btn, id, name, price, category);
 
             // reset mobile qty after add
-            if (mInput) mInput.value = 0;
+            if (mInput) mInput.value = '1';
         }
 
         document.addEventListener('click', function(event) {

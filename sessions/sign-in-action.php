@@ -18,7 +18,7 @@
         }
 
         // Cek username di database
-        $stmt = $conn->prepare("SELECT id, username, fullname, password FROM users WHERE username = ?");
+        $stmt = $conn->prepare("SELECT id, username, fullname, password, role FROM users WHERE username = ?");
         $stmt->bind_param("s", $username);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -31,6 +31,9 @@
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $row['id'];
                 $_SESSION['username'] = $row['username'];
+                $redirect = $row['role'] === 'staff kasir'
+                    ? '../pages/sales/catalog.php'
+                    : '../pages/dashboard.php';
 
                 // Jika user centang "ingat saya"
                 if (isset($_POST['remember'])) {
@@ -43,11 +46,11 @@
                 if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
                     header('Content-Type: application/json');
                     $fullname = !empty($row['fullname']) ? $row['fullname'] : $row['username'];
-                    echo json_encode(['status' => 'success', 'fullname' => $fullname, 'redirect' => '../pages/dashboard.php']);
+                    echo json_encode(['status' => 'success', 'fullname' => $fullname, 'redirect' => $redirect]);
                     exit;
                 }
 
-                header("Location:../pages/dashboard.php");
+                header("Location:" . $redirect);
                 exit;
             } else {
                 // Password salah
