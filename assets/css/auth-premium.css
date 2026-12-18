@@ -45,10 +45,11 @@ body.auth-container {
 }
 
 body.auth-container.keyboard-open {
-    height: var(--app-visual-height, 100dvh);
-    min-height: var(--app-visual-height, 100dvh);
+    height: 100vh;
+    min-height: 100vh;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+    background-attachment: fixed;
 }
 
 @keyframes gradientShift {
