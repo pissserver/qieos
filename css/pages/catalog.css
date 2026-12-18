@@ -606,11 +606,15 @@
 }
 
 .catalog-waiting-heading h5 {
-    overflow: hidden;
+    overflow: visible;
     color: #fff;
-    font-size: 16px;
-    text-overflow: ellipsis;
+    font-size: clamp(12px, 4vw, 16px);
+    line-height: 1.2;
     white-space: nowrap;
+}
+
+#catalogWaitingBack:not([hidden]) + .catalog-waiting-icon {
+    display: none;
 }
 
 .catalog-waiting-heading p {
