@@ -83,7 +83,7 @@ if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/components/payment-success.css?v=<?php echo filemtime(__DIR__ . '/../../css/components/payment-success.css'); ?>">
 </head>
 
-<body>
+<body class="order-page">
     <?php include '../components/sidebar.php'; ?>
     <main class="content">
         <?php include '../components/navbar.php'; ?>

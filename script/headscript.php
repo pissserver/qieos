@@ -7,6 +7,53 @@ if (!defined('BASE_URL')) {
 <meta
     name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, shrink-to-fit=no, interactive-widget=resizes-content" />
+<script>
+(function () {
+    var viewport = window.visualViewport;
+    var editableSelector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select, [contenteditable="true"]';
+    var viewportHeight = getViewportHeight();
+    var hasEditableFocus = false;
+
+    function getViewportHeight() {
+        return viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+    }
+
+    function updateViewport() {
+        var height = getViewportHeight();
+        document.documentElement.style.setProperty('--app-visual-height', height + 'px');
+
+        if (document.body) {
+            document.body.classList.toggle('keyboard-open', hasEditableFocus && viewportHeight - height > 80);
+        }
+
+        if (!hasEditableFocus || height > viewportHeight) {
+            viewportHeight = height;
+        }
+    }
+
+    document.addEventListener('focusin', function (event) {
+        if (!event.target.matches(editableSelector)) return;
+        hasEditableFocus = true;
+        viewportHeight = Math.max(viewportHeight, getViewportHeight());
+        updateViewport();
+    });
+
+    document.addEventListener('focusout', function () {
+        window.setTimeout(function () {
+            hasEditableFocus = !!document.activeElement && document.activeElement.matches(editableSelector);
+            if (!hasEditableFocus) viewportHeight = getViewportHeight();
+            updateViewport();
+        }, 100);
+    });
+
+    if (viewport) {
+        viewport.addEventListener('resize', updateViewport);
+        viewport.addEventListener('scroll', updateViewport);
+    }
+    window.addEventListener('resize', updateViewport);
+    updateViewport();
+})();
+</script>
 <meta name="title" content="Volt Free Bootstrap Dashboard - Transactions" />
 <meta name="author" content="Themesberg" />
 <meta

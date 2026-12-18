@@ -141,7 +141,7 @@ $query = mysqli_query($conn,
 <body>
     <?php include '../components/sidebar.php'; ?>
 
-    <main class="content" style="height:100vh;overflow-y:auto;overflow-x:hidden;">
+    <main class="content" style="height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;">
         <?php include '../components/navbar.php'; ?>
 
         <div class="container-fluid px-0 mt-5 mb-4">

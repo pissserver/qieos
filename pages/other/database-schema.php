@@ -277,7 +277,6 @@ function renderDbCards($tableOrder, $tables, $dbDomain) {
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Database Schema - Qieos</title>
     <?php include '../../script/headscript.php'; ?>
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/database-schema.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/database-schema.css'); ?>">
