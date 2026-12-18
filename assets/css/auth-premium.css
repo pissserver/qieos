@@ -44,6 +44,13 @@ body.auth-container {
     color: #1e293b;
 }
 
+body.auth-container.keyboard-open {
+    height: var(--app-visual-height, 100dvh);
+    min-height: var(--app-visual-height, 100dvh);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+
 @keyframes gradientShift {
     0% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }

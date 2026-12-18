@@ -11,37 +11,42 @@ if (!defined('BASE_URL')) {
 (function () {
     var viewport = window.visualViewport;
     var editableSelector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select, [contenteditable="true"]';
-    var viewportHeight = getViewportHeight();
+    var keyboardBaselineHeight = getVisibleViewportHeight();
     var hasEditableFocus = false;
 
     function getViewportHeight() {
+        return viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+    }
+
+    function getVisibleViewportHeight() {
         return viewport ? viewport.height : window.innerHeight;
     }
 
     function updateViewport() {
         var height = getViewportHeight();
+        var visibleHeight = getVisibleViewportHeight();
         document.documentElement.style.setProperty('--app-visual-height', height + 'px');
 
         if (document.body) {
-            document.body.classList.toggle('keyboard-open', hasEditableFocus && viewportHeight - height > 80);
+            document.body.classList.toggle('keyboard-open', hasEditableFocus && keyboardBaselineHeight - visibleHeight > 80);
         }
 
-        if (!hasEditableFocus || height > viewportHeight) {
-            viewportHeight = height;
+        if (!hasEditableFocus || visibleHeight > keyboardBaselineHeight) {
+            keyboardBaselineHeight = visibleHeight;
         }
     }
 
     document.addEventListener('focusin', function (event) {
         if (!event.target.matches(editableSelector)) return;
         hasEditableFocus = true;
-        viewportHeight = Math.max(viewportHeight, getViewportHeight());
+        keyboardBaselineHeight = Math.max(keyboardBaselineHeight, getVisibleViewportHeight());
         updateViewport();
     });
 
     document.addEventListener('focusout', function () {
         window.setTimeout(function () {
             hasEditableFocus = !!document.activeElement && document.activeElement.matches(editableSelector);
-            if (!hasEditableFocus) viewportHeight = getViewportHeight();
+            if (!hasEditableFocus) keyboardBaselineHeight = getVisibleViewportHeight();
             updateViewport();
         }, 100);
     });
