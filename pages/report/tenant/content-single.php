@@ -29,7 +29,7 @@
 
         <div class="row">
 
-            <div class="col-md-4">
+            <div class="col-md-3">
 
                 <label class="form-label fw-bold">
                     Tenant
@@ -83,13 +83,13 @@
 
             </div>
 
-            <div class="col-md-2 d-flex align-items-end">
+            <div class="col-md-3 d-flex align-items-end tenant-export-actions">
 
-                <button class="btn btn-success me-2 w-100" onclick="printExcel('single')">
+                <button class="btn btn-success tenant-export-btn" onclick="printExcel('single')">
                     <i class="fas fa-file-excel me-1"></i> Excel
                 </button>
 
-                <button class="btn btn-danger w-100" onclick="printPDF('single')">
+                <button class="btn btn-danger tenant-export-btn" onclick="printPDF('single')">
                     <i class="fas fa-file-pdf me-1"></i> PDF
                 </button>
 

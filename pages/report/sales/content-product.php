@@ -21,7 +21,7 @@
     <div class="report-filter">
         <div class="row">
 
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label fw-bold">
                     Produk
                 </label>
@@ -83,13 +83,15 @@
                     id="last_date_product">
             </div>
 
-            <div class="col-md-2 d-flex align-items-end">
-                <button class="btn btn-success me-2 w-100" type="button" onclick="printExcel('product')">
+            <div class="col-md-3 d-flex align-items-end">
+                <button id="productExcelBtn" class="btn btn-success report-export-btn" type="button" onclick="printExcel('product')">
                     <i class="fas fa-file-excel"></i>
+                    <span class="report-export-label">Excel</span>
                 </button>
 
-                <button class="btn btn-danger w-100" type="button" onclick="printPDF('product')">
+                <button id="productPdfBtn" class="btn btn-danger report-export-btn" type="button" onclick="printPDF('product')">
                     <i class="fas fa-file-pdf"></i>
+                    <span class="report-export-label">PDF</span>
                 </button>
             </div>
 
