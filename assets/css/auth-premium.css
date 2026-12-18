@@ -11,6 +11,11 @@
     --primary-700: #4338ca;
     
     --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 35%, #311042 70%, #0f172a 100%);
+    --auth-page-background:
+        radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 40% 80%, rgba(236, 72, 153, 0.06) 0%, transparent 35%),
+        linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
     --card-bg: rgba(255, 255, 255, 0.85);
     --card-bg-dark: rgba(15, 23, 42, 0.75);
     
@@ -29,13 +34,10 @@
 html {
     min-height: 100%;
     background-color: #0f172a;
-    background-image:
-        radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
-        radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
-        radial-gradient(circle at 40% 80%, rgba(236, 72, 153, 0.06) 0%, transparent 35%),
-        linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    background-image: var(--auth-page-background);
     background-attachment: fixed;
-    background-size: cover;
+    background-position: center;
+    background-size: 100% 100%;
 }
 
 html.auth-page,
@@ -67,6 +69,7 @@ body.auth-container.keyboard-open {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     background-attachment: fixed;
+    background-size: 100% 100%;
 }
 
 @keyframes gradientShift {
@@ -980,12 +983,10 @@ body.auth-container.keyboard-open {
 
 /* --- Body: richer space gradient (static; motion lives in layers) --- */
 body.auth-container {
-    background:
-        radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
-        radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
-        radial-gradient(circle at 40% 80%, rgba(236, 72, 153, 0.06) 0%, transparent 35%),
-        linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-    background-size: cover;
+    background-image: var(--auth-page-background);
+    background-attachment: fixed;
+    background-position: center;
+    background-size: 100% 100%;
     animation: none;
 }
 
