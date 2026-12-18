@@ -38,6 +38,11 @@ html {
     background-size: cover;
 }
 
+html.auth-page,
+body.auth-container {
+    background-color: #0f172a !important;
+}
+
 /* Base Body Layout */
 body.auth-container {
     min-height: 100vh;
