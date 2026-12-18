@@ -2640,6 +2640,11 @@ body {
         transition: transform .28s cubic-bezier(.2, .75, .25, 1);
     }
 
+    body.order-page.keyboard-open .content {
+        height: var(--app-visual-height, 100dvh);
+        overscroll-behavior-y: contain;
+    }
+
     body.order-page.keyboard-open #orderWaitingEditModal .order-editor-dialog,
     body.order-page.keyboard-open #orderDetailModal .modal-dialog,
     body.order-page.keyboard-open #orderEditModal .modal-dialog {

@@ -1654,13 +1654,6 @@ PREMIUM NAVBAR V3
         transform:none;opacity:1;
         box-shadow:none;border-left:none;border-right:none;
     }
-    body.keyboard-open .search-overlay.active{
-        height:var(--app-visual-height,100dvh);
-        bottom:auto;
-    }
-    body.keyboard-open .search-overlay.active .search-container{
-        height:var(--app-visual-height,100dvh);
-    }
     .search-input-wrap{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;flex-shrink:0}
     .search-body{flex:1 1 auto;min-height:0;max-height:none;padding-bottom:40px}
     .search-footer{flex-shrink:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
