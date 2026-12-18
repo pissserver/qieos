@@ -3271,7 +3271,7 @@
     .product-card {
         box-sizing: border-box;
         display: flex;
-        height: 280px;
+        height: 272px;
         flex-direction: column;
     }
 
@@ -3289,14 +3289,14 @@
 
     .card-name-wrap {
         position: relative;
-        height: 88px;
-        flex: 0 0 88px;
+        height: 80px;
+        flex: 0 0 80px;
         padding: 0;
     }
 
     .card-name-glass {
         height: 100%;
-        align-items: center;
+        align-items: flex-start;
         min-height: 0;
         padding: 6px 12px;
     }
@@ -3343,7 +3343,7 @@
 
 @media (max-width: 575px) {
     .product-card {
-        height: 220px;
+        height: 212px;
     }
 
     .product-image-wrap {

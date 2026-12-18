@@ -269,8 +269,7 @@ if (!defined('BASE_URL')) {
         recentEl.innerHTML = '';
         countEl.textContent = '';
 
-        var role = '<?php echo $user["role"]; ?>';
-        fetch(BASE_URL + '/pages/components/data/search-api.php?q='+encodeURIComponent(q)+'&role='+encodeURIComponent(role))
+        fetch(BASE_URL + '/pages/components/data/search-api.php?q='+encodeURIComponent(q))
         .then(function(r){ return r.json(); })
         .then(function(data){
             if(data.status !== 'success') return;
@@ -758,10 +757,10 @@ if (!defined('BASE_URL')) {
         updateCart();
 
         if (input) {
-            input.value = 0;
+            input.value = 1;
             let mobileInput = document.getElementById('mqty-' + id);
             if (mobileInput) {
-                mobileInput.value = 0;
+                mobileInput.value = 1;
             }
         }
 

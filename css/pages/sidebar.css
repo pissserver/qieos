@@ -962,6 +962,10 @@
     }
 }
 
+.content {
+    height: 100dvh;
+}
+
 @media (min-width: 992px) {
     .navbar-theme-primary {
         display: none !important;

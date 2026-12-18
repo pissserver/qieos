@@ -5,6 +5,9 @@
 
     $current_page = basename($_SERVER['PHP_SELF']);
     $menu = isset($_GET['menu']) ? $_GET['menu'] : '';
+    $homeUrl = $user['role'] === 'staff kasir'
+        ? BASE_URL . '/pages/sales/catalog.php'
+        : BASE_URL . '/pages/dashboard.php';
 
     // Ambil versi update terbaru dari database jika koneksi $conn tersedia
     $latest_version = 'v1.0.0';
@@ -27,7 +30,7 @@
 
 <!-- Mobile Top Navbar -->
 <nav class="navbar navbar-dark navbar-theme-primary px-3 d-lg-none" style="gap:6px;flex-wrap:nowrap;">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="<?php echo BASE_URL; ?>/pages/dashboard.php">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="<?php echo $homeUrl; ?>">
         <img src="<?php echo BASE_URL; ?>/assets/img/brand/qieos.png" alt="Qieos Logo" style="height: 32px; width: auto;" />
     </a>
     </a>
@@ -101,7 +104,7 @@
 
     <!-- Header -->
     <div class="sidebar-header">
-        <a href="<?php echo BASE_URL; ?>/pages/dashboard.php" class="sidebar-logo">
+        <a href="<?php echo $homeUrl; ?>" class="sidebar-logo">
             <div class="sidebar-logo-icon">
                 <img src="<?php echo BASE_URL; ?>/assets/img/brand/qieos2.png" alt="Qieos Logo" />
             </div>
@@ -152,12 +155,14 @@
     <!-- Menu Items -->
     <div class="sidebar-menu" id="sidebarMenuContainer">
         <ul class="nav flex-column">
-            <li class="nav-item <?php echo ($current_page == 'dashboard.php') ? 'active' : ''; ?>">
-                <a href="<?php echo BASE_URL; ?>/pages/dashboard.php" class="nav-link" data-tooltip="Overview">
-                    <span class="sidebar-icon"><i class="fas fa-gauge-high"></i></span>
-                    <span class="sidebar-text">Overview</span>
-                </a>
-            </li>
+            <?php if ($user['role'] !== 'staff kasir') { ?>
+                <li class="nav-item <?php echo ($current_page == 'dashboard.php') ? 'active' : ''; ?>">
+                    <a href="<?php echo BASE_URL; ?>/pages/dashboard.php" class="nav-link" data-tooltip="Overview">
+                        <span class="sidebar-icon"><i class="fas fa-gauge-high"></i></span>
+                        <span class="sidebar-text">Overview</span>
+                    </a>
+                </li>
+            <?php } ?>
 
             <?php if ($user['role'] == 'developer') { ?>
                 <?php include 'sidebar_developer.php' ?>
@@ -350,13 +355,6 @@
                     <a href="<?php echo BASE_URL; ?>/pages/other/guide.php" class="nav-link" data-tooltip="Guide">
                         <span class="sidebar-icon"><i class="fas fa-book"></i></span>
                         <span class="sidebar-text">Guide</span>
-                    </a>
-                </li>
-
-                <li class="nav-item <?= ($current_page == 'database-schema.php') ? 'active' : ''; ?>">
-                    <a href="<?php echo BASE_URL; ?>/pages/other/database-schema.php" class="nav-link" data-tooltip="Database Schema">
-                        <span class="sidebar-icon"><i class="fas fa-database"></i></span>
-                        <span class="sidebar-text">Database Schema</span>
                     </a>
                 </li>
             <?php } ?>

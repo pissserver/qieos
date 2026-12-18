@@ -1,5 +1,10 @@
 <?php
 include '../../sessions/session.php';
+if ($user['role'] === 'staff kasir') {
+    header('Location: ' . BASE_URL . '/pages/sales/catalog.php');
+    exit;
+}
+
 $roleLabel  = ($user['role'] === 'staff kasir') ? 'Staff Kasir' : ucfirst($user['role']);
 
 function h($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }

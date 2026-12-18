@@ -1,6 +1,11 @@
 <?php 
 include '../sessions/session.php'; 
 
+if ($user['role'] === 'staff kasir') {
+    header('Location: ' . BASE_URL . '/pages/sales/catalog.php');
+    exit;
+}
+
 $show_welcome_modal = false;
 if (!isset($_SESSION['welcome_shown'])) {
     $show_welcome_modal = true;

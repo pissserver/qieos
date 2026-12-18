@@ -1,9 +1,9 @@
 <?php
-include '../../../script/connection.php';
+require_once __DIR__ . '/../../../sessions/session.php';
 header('Content-Type: application/json');
 
 $q = isset($_GET['q']) ? trim($_GET['q']) : '';
-$role = isset($_GET['role']) ? trim($_GET['role']) : '';
+$role = $user['role'];
 
 if ($q === '') {
     echo json_encode(['status' => 'success', 'results' => ['pages' => [], 'products' => [], 'suppliers' => [], 'customers' => [], 'orders' => [], 'tenants' => []]]);
@@ -17,10 +17,13 @@ $badge = function($name, $url, $icon, $category) {
 };
 
 $pages = [
-    $badge('Overview', BASE_URL . '/pages/dashboard.php', 'fas fa-gauge-high', 'Halaman'),
     $badge('Chat', BASE_URL . '/pages/chat/chat.php', 'fas fa-comments', 'Halaman'),
     $badge('Profil', BASE_URL . '/pages/profile/profile.php', 'fas fa-user-circle', 'Akun'),
 ];
+
+if ($role !== 'staff kasir') {
+    array_unshift($pages, $badge('Overview', BASE_URL . '/pages/dashboard.php', 'fas fa-gauge-high', 'Halaman'));
+}
 
 if ($role === 'developer') {
     $pages = array_merge($pages, [
@@ -72,7 +75,6 @@ if ($role === 'developer') {
         $badge('Rekap Penjualan & Tenant', BASE_URL . '/pages/recap/recap.php', 'fas fa-clipboard-list', 'Rekap'),
         $badge('Update', BASE_URL . '/pages/other/update.php', 'fas fa-rocket', 'Sistem'),
         $badge('Guide', BASE_URL . '/pages/other/guide.php', 'fas fa-book', 'Sistem'),
-        $badge('Database Schema', BASE_URL . '/pages/other/database-schema.php', 'fas fa-database', 'Sistem'),
     ]);
 }
 
