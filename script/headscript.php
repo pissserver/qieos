@@ -6,7 +6,7 @@ if (!defined('BASE_URL')) {
 <!-- Meta -->
 <meta
     name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, shrink-to-fit=no, interactive-widget=resizes-content" />
+    content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, shrink-to-fit=no, interactive-widget=resizes-visual" />
 <script>
 (function () {
     var viewport = window.visualViewport;
@@ -15,7 +15,7 @@ if (!defined('BASE_URL')) {
     var hasEditableFocus = false;
 
     function getViewportHeight() {
-        return viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+        return viewport ? viewport.height : window.innerHeight;
     }
 
     function updateViewport() {
