@@ -4,7 +4,7 @@
 ?>
 
 <!doctype html>
-<html lang="id">
+<html lang="id" class="auth-page">
     <head>
         <meta charset="UTF-8">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
