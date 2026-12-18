@@ -26,10 +26,6 @@
         padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
 
-    body.catalog-keyboard-viewport.keyboard-open .content {
-        height: var(--app-visual-height, 100dvh);
-    }
-
     body.catalog-keyboard-open .catalog-cart-nav {
         display: none !important;
     }
@@ -528,6 +524,11 @@
 
     #catalogWaitingModal.show .modal-dialog {
         transform: translateY(0);
+    }
+
+    body.catalog-keyboard-viewport.keyboard-open #catalogWaitingModal .modal-dialog,
+    body.catalog-keyboard-viewport.keyboard-open #catalogProductDetailModal .catalog-product-dialog {
+        bottom: calc(100dvh - var(--app-visual-height, 100dvh));
     }
 
     #catalogWaitingModal .catalog-waiting-content {
