@@ -834,6 +834,9 @@ if (!defined('BASE_URL')) {
             `;
 
             document.getElementById('cart-items').innerHTML = html;
+            const cartSearchInput = document.getElementById('cartSearchInput');
+            if (cartSearchInput) cartSearchInput.value = '';
+            applyCartSearch();
 
             // 🔴 badge disembunyikan
             cartBadges.forEach(badge => {
@@ -899,7 +902,8 @@ if (!defined('BASE_URL')) {
                     <!-- CENTER -->
                     <div class="cart-qty">
                         <button type="button" aria-label="Kurangi jumlah item" onclick="changeQty(${index}, -1)">-</button>
-                        <span>${item.qty}</span>
+                        <input type="text" class="cart-qty-input" value="${item.qty}" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+                            data-cart-qty="${index}" aria-label="Jumlah item dalam keranjang">
                         <button type="button" data-cart-stock-increase="${index}" aria-label="${stockLimitReached ? 'Stok maksimum tercapai' : 'Tambah jumlah item'}"
                             ${stockLimitReached ? 'disabled title="Maksimal stok tersedia"' : ''}
                             onclick="changeQty(${index}, 1)">+</button>
@@ -920,6 +924,18 @@ if (!defined('BASE_URL')) {
             `;
         });
 
+        html += `
+            <div class="cart-search-empty" hidden>
+                <span class="cart-search-empty-icon"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></span>
+                <strong>Barang tidak ditemukan</strong>
+                <p>Coba kata kunci lain atau hapus pencarian untuk melihat semua barang.</p>
+                <button type="button" data-cart-search-clear>
+                    <i class="fas fa-arrow-rotate-left" aria-hidden="true"></i>
+                    Hapus pencarian
+                </button>
+            </div>
+        `;
+
         // 🔥 UPDATE BADGE (TOTAL QTY)
         cartBadges.forEach(badge => {
             badge.innerText = count > 99 ? '99+' : count;
@@ -930,7 +946,45 @@ if (!defined('BASE_URL')) {
         document.getElementById('cart-items').innerHTML = html;
         document.getElementById('cart-total').innerText = total.toLocaleString();
         if (cartNavTotal) cartNavTotal.innerText = total.toLocaleString('id-ID');
+        applyCartSearch();
         updateCartStockControls();
+    }
+
+    function applyCartSearch() {
+        const container = document.getElementById('cart-items');
+        if (!container) return;
+
+        const input = document.getElementById('cartSearchInput');
+        const searchWrap = document.getElementById('cartSearchWrap');
+        const clearButton = document.getElementById('cartSearchClear');
+        const status = document.getElementById('cartSearchStatus');
+        const cards = Array.from(container.querySelectorAll('.cart-card'));
+
+        if (cards.length === 0 && input) input.value = '';
+        if (searchWrap) searchWrap.hidden = cards.length === 0;
+
+        const query = input ? input.value.trim().toLowerCase() : '';
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const title = card.querySelector('.cart-title');
+            const matches = !query || (title && title.textContent.toLowerCase().includes(query));
+            card.hidden = !matches;
+            if (matches) visibleCount++;
+        });
+
+        const emptyState = container.querySelector('.cart-search-empty');
+        if (emptyState) {
+            emptyState.hidden = !query || cards.length === 0 || visibleCount > 0;
+        }
+        if (clearButton) clearButton.hidden = !query || cards.length === 0;
+        if (status) {
+            status.textContent = cards.length === 0
+                ? 'Keranjang kosong'
+                : query
+                    ? `${visibleCount} dari ${cards.length} barang ditampilkan`
+                    : `${cards.length} barang di keranjang`;
+        }
     }
 
     function updateCartStockControls() {
@@ -977,6 +1031,68 @@ if (!defined('BASE_URL')) {
         cart.splice(index, 1);
         updateCart();
     }
+
+    function setCartQty(index, rawValue) {
+        const item = cart[index];
+        if (!item) return;
+
+        const currentQty = Math.max(1, Number(item.qty) || 1);
+        const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 4);
+        const nextQty = digits ? Math.max(1, parseInt(digits, 10) || currentQty) : currentQty;
+        const isAdditional = String(item.category || '').toLowerCase() === 'additional';
+
+        if (nextQty > currentQty && !isAdditional &&
+            typeof window.validateCatalogProductCartAddition === 'function') {
+            const validation = window.validateCatalogProductCartAddition(item.id, nextQty - currentQty);
+            if (!validation.allowed) {
+                QToast(validation.title, validation.message, 'warning');
+                updateCart();
+                return;
+            }
+        }
+
+        item.qty = isAdditional ? Math.min(nextQty, 9999) : nextQty;
+        updateCart();
+    }
+
+    document.addEventListener('input', function(event) {
+        const searchInput = event.target.closest('#cartSearchInput');
+        if (searchInput) {
+            applyCartSearch();
+            return;
+        }
+
+        const quantityInput = event.target.closest('#cart-items .cart-qty-input');
+        if (quantityInput) {
+            quantityInput.value = quantityInput.value.replace(/\D/g, '').slice(0, 4);
+        }
+    });
+
+    document.addEventListener('change', function(event) {
+        const quantityInput = event.target.closest('#cart-items .cart-qty-input');
+        if (quantityInput) {
+            setCartQty(Number(quantityInput.dataset.cartQty), quantityInput.value);
+        }
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter' && event.target.matches('#cart-items .cart-qty-input')) {
+            event.preventDefault();
+            event.target.blur();
+        }
+    });
+
+    document.addEventListener('click', function(event) {
+        const clearButton = event.target.closest('[data-cart-search-clear]');
+        if (!clearButton) return;
+
+        event.preventDefault();
+        const input = document.getElementById('cartSearchInput');
+        if (!input) return;
+        input.value = '';
+        applyCartSearch();
+        input.focus();
+    });
 
     // Load cart on page load
     window.onload = function() {
