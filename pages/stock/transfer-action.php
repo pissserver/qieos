@@ -14,6 +14,10 @@
                 throw new Exception("ID tidak valid");
             }
 
+            if(!mysqli_begin_transaction($conn)){
+                throw new Exception("Gagal memulai transaksi");
+            }
+
             /* 🔥 1. AMBIL REQUEST + LOCK */
             $req = mysqli_query($conn,"
                 SELECT * FROM stock_requests
@@ -23,6 +27,9 @@
                 FOR UPDATE
             ");
 
+            if(!$req){
+                throw new Exception(mysqli_error($conn));
+            }
             if(mysqli_num_rows($req) == 0){
                 throw new Exception("Request tidak ditemukan / sudah diproses");
             }
@@ -32,39 +39,31 @@
                 SELECT product_id, qty
                 FROM stock_request_items
                 WHERE request_id = $id
-                ORDER BY id ASC
+                ORDER BY product_id ASC, id ASC
                 FOR UPDATE
             ");
 
+            if(!$items){
+                throw new Exception(mysqli_error($conn));
+            }
             if(mysqli_num_rows($items) == 0){
                 throw new Exception("Request tidak memiliki item");
             }
 
-            /* 🔥 3. PROSES SETIAP ITEM (FIFO) */
+            $requestedByProduct = [];
             while($it = mysqli_fetch_assoc($items)){
+                $productId = (int)$it['product_id'];
+                $requestedByProduct[$productId] = ($requestedByProduct[$productId] ?? 0) + (int)$it['qty'];
+            }
+            ksort($requestedByProduct, SORT_NUMERIC);
 
-                $product_id = (int)$it['product_id'];
-                $qty = (int)$it['qty'];
-
-                /* CEK TOTAL STOK GUDANG */
-                $stok = mysqli_fetch_assoc(mysqli_query($conn,"
-                    SELECT COALESCE(SUM(remaining_qty),0) as total
-                    FROM purchase_items
-                    WHERE product_id = $product_id
-                    AND deleted_at IS NULL
-                "))['total'];
-
-                if($stok < $qty){
-                    $p = mysqli_fetch_assoc(mysqli_query($conn,"
-                        SELECT name FROM products WHERE id = $product_id
-                    "));
-
-                    throw new Exception("Stok " . (isset($p['name']) && $p['name'] ? $p['name'] : "produk") . " tidak cukup (sisa: $stok)");
+            /* 🔥 3. PROSES SETIAP ITEM (FIFO) */
+            foreach($requestedByProduct as $product_id => $qty){
+                if($qty <= 0){
+                    throw new Exception("Qty request tidak valid");
                 }
 
-                /* FIFO */
-                $remaining = $qty;
-
+                /* Lock stok sebelum menghitung jumlah yang dapat dipindahkan. */
                 $fifo = mysqli_query($conn,"
                     SELECT pi.id, pi.remaining_qty, p.date
                     FROM purchase_items pi
@@ -72,12 +71,35 @@
                     WHERE pi.product_id = $product_id
                     AND pi.remaining_qty > 0
                     AND pi.deleted_at IS NULL
-                    ORDER BY p.date ASC
+                    ORDER BY p.date ASC, pi.id ASC
                     FOR UPDATE
                 ");
 
-                while($row = mysqli_fetch_assoc($fifo)){
+                if(!$fifo){
+                    throw new Exception(mysqli_error($conn));
+                }
 
+                $fifoRows = [];
+                $stok = 0;
+                while($row = mysqli_fetch_assoc($fifo)){
+                    $row['remaining_qty'] = (int)$row['remaining_qty'];
+                    $stok += $row['remaining_qty'];
+                    $fifoRows[] = $row;
+                }
+
+                if($stok < $qty){
+                    $product = mysqli_query($conn, "SELECT name FROM products WHERE id = $product_id LIMIT 1");
+                    if(!$product){
+                        throw new Exception(mysqli_error($conn));
+                    }
+                    $p = mysqli_fetch_assoc($product);
+                    $name = !empty($p['name']) ? $p['name'] : 'Produk';
+                    $shortage = $qty - $stok;
+                    throw new Exception("$name: stok gudang " . number_format($stok) . ", request " . number_format($qty) . ", kurang " . number_format($shortage));
+                }
+
+                $remaining = $qty;
+                foreach($fifoRows as $row){
                     if($remaining <= 0) break;
 
                     $take = min($remaining, $row['remaining_qty']);
@@ -95,6 +117,10 @@
                     $remaining -= $take;
                 }
 
+                if($remaining > 0){
+                    throw new Exception("Stok berubah saat transfer diproses. Muat ulang request dan coba lagi.");
+                }
+
                 /* CATAT MOVEMENT KE SALES STOCK (ledger) */
                 $log = mysqli_query($conn,"
                     INSERT INTO sales_stock (product_id, qty, type)
@@ -107,13 +133,16 @@
             }
 
             /* 🔥 4. UPDATE STATUS REQUEST */
-            mysqli_query($conn,"
+            $statusUpdated = mysqli_query($conn,"
                 UPDATE stock_requests
                 SET status = 'approved',
                     approved_by = ".(int)$_SESSION['user_id'].",
                     approved_at = NOW()
                 WHERE id = $id
             ");
+            if(!$statusUpdated || mysqli_affected_rows($conn) !== 1){
+                throw new Exception(mysqli_error($conn) ?: "Status request gagal diperbarui");
+            }
 
             mysqli_commit($conn);
 

@@ -46,9 +46,7 @@ $q = mysqli_query($conn,"
 </thead>
 
 <tbody>
-<?php
-    while($d=mysqli_fetch_assoc($q)): 
-?>
+<?php while($d=mysqli_fetch_assoc($q)): ?>
 <tr class="purchase-row<?= (int)$d['used_flag'] === 1 ? ' is-restocked' : '' ?><?= !empty($d['receipt']) ? ' has-receipt' : '' ?>" data-id="<?= $d['id'] ?>" data-date="<?= htmlspecialchars($d['date'], ENT_QUOTES, 'UTF-8') ?>">
 
     <!-- ID -->

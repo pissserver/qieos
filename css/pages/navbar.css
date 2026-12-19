@@ -1782,6 +1782,49 @@ PREMIUM NAVBAR V3
     .ss-clock-ring{inset:-16px}
 }
 
+/* Jarak awal konten dibuat konsisten setelah navbar pada semua halaman. */
+:root{
+    --content-navbar-gap:12px;
+}
+
+.premium-navbar{
+    margin-bottom:var(--content-navbar-gap) !important;
+}
+
+main.content > .premium-navbar ~ .container-fluid,
+main.content > .premium-navbar ~ .dash-hdr,
+main.content > .premium-navbar ~ .chat-page-wrap,
+main.content > .premium-navbar ~ .detail-wrapper{
+    margin-top:0 !important;
+}
+
+main.content > .premium-navbar ~ .container-fluid > .row:first-child{
+    margin-top:0 !important;
+}
+
+main.content > .premium-navbar ~ .container-fluid > .section-card:first-child,
+main.content > .premium-navbar ~ .container-fluid > .row:first-child > :first-child > .section-card:first-child{
+    margin-top:0 !important;
+}
+
+main.content > .premium-navbar ~ .container-fluid .recap-hero{
+    margin-top:0 !important;
+}
+
+.content > .premium-navbar ~ .chat-page-wrap{
+    padding-top:0 !important;
+}
+
+.content > .premium-navbar ~ .detail-wrapper{
+    padding-top:0 !important;
+}
+
+@media(max-width:991.98px){
+    main.content{
+        padding-top:var(--content-navbar-gap) !important;
+    }
+}
+
 /* ===== MODAL CART HEADER (premium dark theme) ===== */
 .cart-modal-header {
     position: relative;
@@ -2950,6 +2993,13 @@ PREMIUM NAVBAR V3
     border-color: #c7d2fe;
     background: #ede9fe;
     box-shadow: none;
+}
+
+#cartModal .cart-qty button:disabled {
+    border-color: #e2e8f0;
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
 }
 
 #cartModal .cart-qty span {

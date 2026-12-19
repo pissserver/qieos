@@ -1,155 +1,118 @@
 <?php
 
 include '../../sessions/session.php';
+include __DIR__ . '/recap-data-helper.php';
 
-$first_date = $_GET['first_date'] ? $_GET['first_date'] : '';
-$last_date  = $_GET['last_date'] ? $_GET['last_date'] : '';
-$type  = $_GET['type'] ? $_GET['type'] : '';
+$firstDate = isset($_GET['first_date']) ? (string) $_GET['first_date'] : '';
+$lastDate = isset($_GET['last_date']) ? (string) $_GET['last_date'] : '';
+$type = isset($_GET['type']) ? strtolower((string) $_GET['type']) : 'all';
 
-if ($type === 'utility') {
-    $table = 'utility_payments';
-    $title = 'AIR & LISTRIK';
-} elseif ($type === 'tenant') {
-    $table = 'tenant_payments';
-    $title = 'TENANT';
+if (!recap_valid_date($firstDate) || !recap_valid_date($lastDate) || $firstDate > $lastDate ||
+    !in_array($type, ['tenant', 'utility', 'all'], true)) {
+    http_response_code(422);
+    echo 'Parameter rekap tidak valid.';
+    exit;
 }
 
-$query = mysqli_query($conn,"
-SELECT
-    p.*, t.tenant_name, u.fullname 
-FROM $table p
-LEFT JOIN users u ON p.staff_id = u.id
-LEFT JOIN tenants t ON p.tenant_id = t.id
-WHERE DATE(payment_date)
-BETWEEN '$first_date' AND '$last_date'
-ORDER BY p.payment_date ASC, t.tenant_name ASC
-");
-
-$totalPayment = 0;
-$grandTotal = 0;
-
-$data = [];
-
-while($row = mysqli_fetch_assoc($query)){
-
-    $data[] = $row;
-    $totalPayment++;
-    $grandTotal += $row['cost_payment'];
-    
+try {
+    $data = recap_tenant_data($conn, $firstDate, $lastDate, $type);
+} catch (Exception $e) {
+    error_log('[QIEOS RECAP TENANT PRINT] ' . $e->getMessage());
+    http_response_code(500);
+    echo 'Data rekap gagal dimuat.';
+    exit;
 }
 
-$avg = $totalPayment ? ($grandTotal / $totalPayment) : 0;
+function recap_tenant_print_date($date)
+{
+    if (!$date) return '-';
+    $timestamp = strtotime($date);
+    return $timestamp ? date('d M Y', $timestamp) : '-';
+}
+
+function recap_tenant_print_rp($value)
+{
+    return 'Rp ' . number_format((float) $value, 0, ',', '.');
+}
+
+function recap_tenant_print_escape($value)
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+$title = $type === 'tenant' ? 'TENANT' : ($type === 'utility' ? 'AIR & LISTRIK' : 'TENANT & UTILITAS');
 
 ?>
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-
 <head>
-
-    <meta charset="UTF-8">
-    <title>Print Rekap Pembayaran - Qieos</title>
-    <link
-        rel="icon"
-        sizes="120x120"
-        href="../../assets/img/brand/qieos2.png" />
-
-<link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/recap-print-tenant.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/recap-print-tenant.css'); ?>">
-
+    <meta charset="utf-8">
+    <title>Rekap Pembayaran - Qieos</title>
+    <link rel="icon" sizes="120x120" href="../../assets/img/brand/qieos2.png">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/recap-print-tenant.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/recap-print-tenant.css'); ?>">
 </head>
-
 <body>
+<main class="print-recap">
+    <header class="print-header">
+        <div class="print-brand">QIEOS</div>
+        <div class="print-title">REKAP PEMBAYARAN <?= recap_tenant_print_escape($title) ?></div>
+        <div class="print-period"><?= recap_tenant_print_escape(recap_tenant_print_date($firstDate)) ?> — <?= recap_tenant_print_escape(recap_tenant_print_date($lastDate)) ?></div>
+    </header>
 
-    <div class="receipt">
-
-        <div class="center">
-
-            <div class="logo">
-                QIEOS
-            </div>
-
-            <div class="title">
-                REKAP PEMBAYARAN <?= $title ?>
-            </div>
-
-            <div class="small">
-                <?= date('d M Y',strtotime($first_date)); ?>
-                -
-                <?= date('d M Y',strtotime($last_date)); ?>
-            </div>
-
+    <section class="print-summary">
+        <div>
+            <span>Total Nominal</span>
+            <strong><?= recap_tenant_print_escape(recap_tenant_print_rp($data['summary']['nominal'])) ?></strong>
         </div>
-
-        <hr>
-
-        <div class="row">
-            <span>Dicetak</span>
-            <span><?= date('d/m/Y'); ?></span>
+        <div>
+            <span>Total Pembayaran</span>
+            <strong><?= number_format($data['summary']['payment_count'], 0, ',', '.') ?></strong>
         </div>
+    </section>
 
-        <hr>
+    <section class="print-meta">
+        <span>Rata-rata: <?= recap_tenant_print_escape(recap_tenant_print_rp($data['summary']['average'])) ?></span>
+    </section>
 
-        <!-- RINGKASAN DI ATAS: angka kunci langsung terlihat -->
-        <div class="summary">
-            <div class="row">
-                <span>Total Pembayaran</span>
-                <span><?= number_format($totalPayment,0,',','.'); ?></span>
-            </div>
+    <table class="print-table">
+        <thead>
+            <tr>
+                <th>Tenant</th>
+                <th>Jenis</th>
+                <th class="r">Nominal</th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php if(empty($data['rows'])): ?>
+            <tr>
+                <td colspan="3" class="print-empty">Tidak ada pembayaran pada periode ini.</td>
+            </tr>
+        <?php else: ?>
+            <?php foreach($data['rows'] as $row): ?>
+            <tr>
+                <td>
+                    <strong><?= recap_tenant_print_escape($row['tenant_name']) ?></strong>
+                    <small><?= recap_tenant_print_escape(recap_tenant_print_date($row['payment_date'])) ?> · <?= recap_tenant_print_escape($row['cashier_name']) ?></small>
+                </td>
+                <td><?= recap_tenant_print_escape($row['payment_type_label']) ?></td>
+                <td class="r"><strong><?= recap_tenant_print_escape(recap_tenant_print_rp($row['nominal'])) ?></strong></td>
+            </tr>
+            <?php endforeach; ?>
+        <?php endif; ?>
+        </tbody>
+    </table>
 
-            <div class="row">
-                <span>Pembayaran</span>
-                <span>Rp <?= number_format($grandTotal,0,',','.'); ?></span>
-            </div>
+    <footer class="print-footer">
+        <span>Dicetak <?= recap_tenant_print_escape(date('d M Y · H:i')) ?></span>
+        <strong>QIEOS POS Management System</strong>
+    </footer>
+</main>
 
-            <div class="row">
-                <span>Rata-rata</span>
-                <span>Rp <?= number_format($avg,0,',','.'); ?></span>
-            </div>
-        </div>
-
-        <hr>
-
-        <!-- TABEL RINGKAS: satu pembayaran = satu baris -->
-        <div class="tbl">
-            <div class="tbl-row tbl-head">
-                <span class="tbl-c-no">No</span>
-                <span class="tbl-c-name">Tenant</span>
-                <span class="tbl-c-staff">Kasir</span>
-                <span class="tbl-c-amount">Total</span>
-            </div>
-
-            <?php $no = 1; foreach($data as $d){ ?>
-                <div class="tbl-row<?= ($no % 2) ? ' zebra' : '' ?>">
-                    <span class="tbl-c-no"><?= $no++; ?></span>
-                    <span class="tbl-c-name" title="<?= htmlspecialchars($d['tenant_name'] ?: '', ENT_QUOTES); ?>"><?= htmlspecialchars($d['tenant_name'] ?: '-'); ?></span>
-                    <span class="tbl-c-staff"><?= htmlspecialchars($d['fullname'] ?: '-'); ?></span>
-                    <span class="tbl-c-amount"><?= number_format($d['cost_payment'],0,',','.'); ?></span>
-                </div>
-            <?php } ?>
-        </div>
-
-        <div class="footer">
-
-            Laporan dibuat oleh<br>
-            <strong>QIEOS Point Of Sales</strong>
-
-        </div>
-    </div>
-
-    <script>
-
-        window.onload=function(){
-
-            setTimeout(function(){
-
-                window.print();
-
-            },300);
-
-        }
-
-    </script>
-
+<script>
+window.addEventListener('load', function(){
+    window.setTimeout(function(){ window.print(); }, 350);
+});
+</script>
 </body>
-
 </html>

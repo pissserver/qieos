@@ -49,12 +49,13 @@
             .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    function itemHtml(it){
+    function itemHtml(it, index){
         var img = it.photo
             ? '<img class="product-img" src="'+esc(it.photo)+'" alt="">'
             : '<div class="product-icon"><i class="fas fa-box-open"></i></div>';
 
         return '<div class="detail-item">'
+                + '<span class="detail-index" aria-label="Item '+(index + 1)+'">'+String(index + 1).padStart(2,'0')+'</span>'
                 + '<div class="detail-prod">'
                 + img
                 + '<div>'
@@ -93,7 +94,7 @@
         try{ items = JSON.parse(d.items || '[]'); }catch(err){ items = []; }
 
         document.getElementById('rdList').innerHTML = items.length
-            ? items.map(itemHtml).join('')
+            ? items.map(function(item, index){ return itemHtml(item, index); }).join('')
             : '<div class="rd-empty">Tidak ada item pada request ini</div>';
 
         modal.show();
