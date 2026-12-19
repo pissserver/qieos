@@ -11,7 +11,7 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
     <meta charset="utf-8">
     <title>Rekap - Qieos</title>
     <?php include '../../script/headscript.php'; ?>
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/recap.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/recap.css'); ?>">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/pages/recap.css?v=<?php echo filemtime(__DIR__ . '/../../css/pages/recap.css'); ?>-mobile-2">
 </head>
 <body>
 <?php include '../components/sidebar.php'; ?>
@@ -19,7 +19,7 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
 <main class="content">
 <?php include '../components/navbar.php'; ?>
 
-<div class="container-fluid px-0 mt-5 recap-page">
+<div class="container-fluid px-0 recap-page">
     <section class="recap-hero">
         <div class="recap-hero-copy">
             <span class="recap-hero-kicker">PUSAT LAPORAN</span>
@@ -64,21 +64,21 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
              data-recap-panel="sales">
             <div class="recap-filter-card">
                 <div class="recap-filter-heading">
-                    <div>
+                    <span class="recap-filter-icon" aria-hidden="true">
+                        <i class="fas fa-cash-register"></i>
+                    </span>
+                    <div class="recap-filter-copy">
                         <span class="recap-filter-kicker">PERIODE PENJUALAN</span>
                         <strong>Pilih rentang tanggal</strong>
+                        <span class="recap-filter-note">Gunakan preset cepat atau tentukan tanggal sendiri.</span>
                     </div>
-                    <span class="recap-live-badge"><i class="fas fa-bolt" aria-hidden="true"></i> Live</span>
+                    <span class="recap-filter-range" aria-hidden="true">
+                        <i class="fas fa-calendar-range"></i>
+                        RANGE
+                    </span>
                 </div>
 
                 <div class="recap-filter-grid">
-                    <div class="recap-presets" aria-label="Preset tanggal penjualan">
-                        <button type="button" class="recap-preset is-active" data-preset="today" aria-pressed="true">Hari Ini</button>
-                        <button type="button" class="recap-preset" data-preset="yesterday" aria-pressed="false">Kemarin</button>
-                        <button type="button" class="recap-preset" data-preset="week" aria-pressed="false">7 Hari</button>
-                        <button type="button" class="recap-preset" data-preset="month" aria-pressed="false">Bulan Ini</button>
-                    </div>
-
                     <label class="recap-date-field">
                         <span>Tanggal Awal</span>
                         <span class="recap-date-control">
@@ -95,10 +95,16 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
                         </span>
                     </label>
 
-                    <button type="button" class="recap-print-btn" id="salesPrintBtn">
-                        <i class="fas fa-print" aria-hidden="true"></i>
-                        <span>Print Rekap</span>
-                    </button>
+                    <div class="recap-presets" aria-label="Preset tanggal penjualan">
+                        <button type="button" class="recap-preset is-active" data-preset="today" aria-pressed="true">Hari Ini</button>
+                        <button type="button" class="recap-preset" data-preset="yesterday" aria-pressed="false">Kemarin</button>
+                        <button type="button" class="recap-preset" data-preset="week" aria-pressed="false">7 Hari</button>
+                        <button type="button" class="recap-preset" data-preset="month" aria-pressed="false">Bulan Ini</button>
+                        <button type="button" class="recap-print-btn" id="salesPrintBtn">
+                            <i class="fas fa-print" aria-hidden="true"></i>
+                            <span>Print Rekap</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -146,13 +152,15 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
                             </tr>
                         </thead>
                         <tbody id="salesTableBody"></tbody>
-                        <tfoot id="salesTableFoot" hidden>
+                        <tfoot id="salesTableFoot" class="recap-sales-foot" hidden>
                             <tr>
-                                <td><strong>Total keseluruhan</strong></td>
-                                <td id="salesFootQty" class="recap-cell-center">0</td>
-                                <td></td>
-                                <td></td>
-                                <td id="salesFootNominal" class="recap-cell-right">Rp 0</td>
+                                <td colspan="5">
+                                    <span class="recap-footer-grid">
+                                        <strong>Total</strong>
+                                        <span id="salesFootQty" class="recap-footer-qty">0</span>
+                                        <span id="salesFootNominal" class="recap-footer-nominal">Rp 0</span>
+                                    </span>
+                                </td>
                             </tr>
                         </tfoot>
                     </table>
@@ -173,21 +181,21 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
              <?= $isDeveloper ? 'hidden' : '' ?>>
             <div class="recap-filter-card">
                 <div class="recap-filter-heading">
-                    <div>
+                    <span class="recap-filter-icon" aria-hidden="true">
+                        <i class="fas fa-building"></i>
+                    </span>
+                    <div class="recap-filter-copy">
                         <span class="recap-filter-kicker">PERIODE PEMBAYARAN</span>
                         <strong>Pilih rentang dan jenis pembayaran</strong>
+                        <span class="recap-filter-note">Pilih periode lalu tentukan tenant atau utilitas.</span>
                     </div>
-                    <span class="recap-live-badge"><i class="fas fa-bolt" aria-hidden="true"></i> Live</span>
+                    <span class="recap-filter-range" aria-hidden="true">
+                        <i class="fas fa-sliders"></i>
+                        FILTER
+                    </span>
                 </div>
 
                 <div class="recap-filter-grid recap-filter-grid-tenant">
-                    <div class="recap-presets" aria-label="Preset tanggal tenant">
-                        <button type="button" class="recap-preset is-active" data-preset="today" aria-pressed="true">Hari Ini</button>
-                        <button type="button" class="recap-preset" data-preset="yesterday" aria-pressed="false">Kemarin</button>
-                        <button type="button" class="recap-preset" data-preset="week" aria-pressed="false">7 Hari</button>
-                        <button type="button" class="recap-preset" data-preset="month" aria-pressed="false">Bulan Ini</button>
-                    </div>
-
                     <label class="recap-date-field">
                         <span>Tanggal Awal</span>
                         <span class="recap-date-control">
@@ -216,10 +224,16 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
                         </span>
                     </label>
 
-                    <button type="button" class="recap-print-btn" id="tenantPrintBtn">
-                        <i class="fas fa-print" aria-hidden="true"></i>
-                        <span>Print Rekap</span>
-                    </button>
+                    <div class="recap-presets" aria-label="Preset tanggal tenant">
+                        <button type="button" class="recap-preset is-active" data-preset="today" aria-pressed="true">Hari Ini</button>
+                        <button type="button" class="recap-preset" data-preset="yesterday" aria-pressed="false">Kemarin</button>
+                        <button type="button" class="recap-preset" data-preset="week" aria-pressed="false">7 Hari</button>
+                        <button type="button" class="recap-preset" data-preset="month" aria-pressed="false">Bulan Ini</button>
+                        <button type="button" class="recap-print-btn" id="tenantPrintBtn">
+                            <i class="fas fa-print" aria-hidden="true"></i>
+                            <span>Print Rekap</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -267,10 +281,14 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
                             </tr>
                         </thead>
                         <tbody id="tenantTableBody"></tbody>
-                        <tfoot id="tenantTableFoot" hidden>
+                        <tfoot id="tenantTableFoot" class="recap-tenant-foot" hidden>
                             <tr>
-                                <td colspan="4"><strong>Total keseluruhan</strong></td>
-                                <td id="tenantFootNominal" class="recap-cell-right">Rp 0</td>
+                                <td colspan="5">
+                                    <span class="recap-footer-grid recap-footer-grid-tenant">
+                                        <strong>Total</strong>
+                                        <span id="tenantFootNominal" class="recap-footer-nominal">Rp 0</span>
+                                    </span>
+                                </td>
                             </tr>
                         </tfoot>
                     </table>

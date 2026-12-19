@@ -1,19 +1,33 @@
 :root{
-    --recap-ink:#0f172a;
+    --recap-ink:#111827;
     --recap-body:#475569;
     --recap-muted:#64748b;
-    --recap-line:#e2e8f0;
+    --recap-line:#e5e7eb;
     --recap-soft:#f8fafc;
-    --recap-accent:#a16207;
-    --recap-accent-soft:#fffbeb;
+    --recap-gold:#b7791f;
+    --recap-gold-soft:#fff9e8;
     --recap-indigo:#4f46e5;
-    --recap-indigo-soft:#eef2ff;
+}
+
+.recap-footer-grid-tenant strong{
+    grid-column:1;
+}
+
+.recap-footer-grid-tenant .recap-footer-nominal{
+    grid-column:5;
 }
 
 .recap-page{
-    max-width:1440px;
+    width:100%;
+    max-width:none;
     margin:0 auto;
-    padding-bottom:96px;
+    padding-bottom:12px;
+}
+
+.recap-page > .recap-hero,
+.recap-page > .recap-shell{
+    width:100%;
+    max-width:none;
 }
 
 .recap-hero{
@@ -23,32 +37,44 @@
     align-items:center;
     justify-content:space-between;
     gap:24px;
-    margin-bottom:20px;
-    padding:28px 30px;
-    border:1px solid #1e293b;
-    border-radius:24px;
+    margin:20px 0 16px;
+    padding:26px 30px;
+    border:1px solid #1f2937;
+    border-radius:22px;
     background:
-        radial-gradient(circle at 90% 10%,rgba(251,191,36,.18),transparent 32%),
-        linear-gradient(135deg,#0f172a,#1e293b 58%,#334155);
+        radial-gradient(circle at 82% 15%,rgba(245,158,11,.16),transparent 28%),
+        linear-gradient(135deg,#0b1220,#111827 58%,#1f2937);
     color:#fff;
-    box-shadow:0 18px 40px rgba(15,23,42,.16);
+    box-shadow:0 16px 36px rgba(15,23,42,.13);
+}
+
+.recap-hero::before,
+.recap-hero::after{
+    position:absolute;
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:50%;
+    content:"";
+    pointer-events:none;
+}
+
+.recap-hero::before{
+    right:-52px;
+    top:-82px;
+    width:190px;
+    height:190px;
 }
 
 .recap-hero::after{
-    position:absolute;
-    right:-55px;
-    bottom:-90px;
-    width:210px;
-    height:210px;
-    border:1px solid rgba(255,255,255,.10);
-    border-radius:50%;
-    content:"";
+    right:68px;
+    bottom:-94px;
+    width:150px;
+    height:150px;
 }
 
 .recap-hero-copy{
     position:relative;
     z-index:1;
-    max-width:680px;
+    max-width:720px;
 }
 
 .recap-hero-kicker,
@@ -56,28 +82,28 @@
 .recap-data-kicker{
     display:block;
     margin-bottom:5px;
-    font-size:10px;
+    font-size:9px;
     font-weight:800;
-    letter-spacing:1.2px;
+    letter-spacing:1.35px;
     text-transform:uppercase;
 }
 
 .recap-hero-kicker{
-    color:#fcd34d;
+    color:#facc15;
 }
 
 .recap-hero h1{
     margin:0;
     color:#fff;
-    font-size:30px;
-    font-weight:800;
-    letter-spacing:-.6px;
+    font-size:28px;
+    font-weight:850;
+    letter-spacing:-.7px;
 }
 
 .recap-hero p{
     margin:7px 0 0;
     color:#cbd5e1;
-    font-size:13px;
+    font-size:12.5px;
     line-height:1.55;
 }
 
@@ -85,35 +111,35 @@
     position:relative;
     z-index:1;
     display:grid;
-    flex:0 0 64px;
-    width:64px;
-    height:64px;
+    flex:0 0 60px;
+    width:60px;
+    height:60px;
     place-items:center;
-    border:1px solid rgba(255,255,255,.16);
-    border-radius:20px;
-    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:18px;
+    background:rgba(255,255,255,.08);
     color:#fde68a;
-    font-size:24px;
+    font-size:22px;
     box-shadow:0 12px 24px rgba(0,0,0,.12);
 }
 
 .recap-shell{
-    padding:18px;
-    border:1px solid var(--recap-line);
-    border-radius:24px;
+    padding:14px;
+    border:1px solid #e5e7eb;
+    border-radius:22px;
     background:#fff;
-    box-shadow:0 12px 32px rgba(15,23,42,.07);
+    box-shadow:0 12px 32px rgba(15,23,42,.055);
 }
 
 .recap-tabs{
     display:flex;
-    gap:8px;
+    gap:5px;
     width:max-content;
     max-width:100%;
-    margin-bottom:18px;
-    padding:5px;
-    border:1px solid var(--recap-line);
-    border-radius:14px;
+    margin-bottom:14px;
+    padding:4px;
+    border:1px solid #e5e7eb;
+    border-radius:13px;
     background:#f8fafc;
 }
 
@@ -121,14 +147,14 @@
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    gap:8px;
-    min-height:42px;
-    padding:0 18px;
+    gap:7px;
+    min-height:40px;
+    padding:0 16px;
     border:0;
-    border-radius:10px;
+    border-radius:9px;
     background:transparent;
     color:#64748b;
-    font-size:12px;
+    font-size:11.5px;
     font-weight:750;
     cursor:pointer;
     transition:background .2s ease,color .2s ease,box-shadow .2s ease;
@@ -140,12 +166,12 @@
 
 .recap-tab.is-active{
     background:#fff;
-    color:#0f172a;
+    color:#111827;
     box-shadow:0 4px 12px rgba(15,23,42,.08);
 }
 
 .recap-tab.is-active i{
-    color:#a16207;
+    color:#b7791f;
 }
 
 .recap-panel{
@@ -157,23 +183,65 @@
 }
 
 .recap-filter-card{
-    margin-bottom:16px;
-    padding:18px;
-    border:1px solid #e8edf5;
+    overflow:hidden;
+    margin-bottom:14px;
+    padding:0;
+    border:1px solid #e5e7eb;
     border-radius:18px;
-    background:linear-gradient(135deg,#fbfcfe,#f8fafc);
+    background:#fff;
+    box-shadow:0 10px 28px rgba(15,23,42,.055);
 }
 
-.recap-filter-heading,
-.recap-data-heading{
+.recap-filter-heading{
+    position:relative;
+    overflow:hidden;
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:12px;
+    padding:16px 18px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    background:
+        radial-gradient(circle at 90% 10%,rgba(245,158,11,.14),transparent 30%),
+        linear-gradient(135deg,#111827,#1f2937);
+    color:#fff;
 }
 
-.recap-filter-heading{
-    margin-bottom:14px;
+.recap-filter-heading::after{
+    position:absolute;
+    right:-50px;
+    bottom:-95px;
+    width:180px;
+    height:180px;
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:50%;
+    content:"";
+    pointer-events:none;
+}
+
+.recap-filter-icon{
+    position:relative;
+    z-index:1;
+    display:grid;
+    flex:0 0 42px;
+    width:42px;
+    height:42px;
+    place-items:center;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:13px;
+    background:rgba(255,255,255,.08);
+    color:#fde68a;
+    font-size:15px;
+}
+
+.recap-filter-copy{
+    position:relative;
+    z-index:1;
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    gap:2px;
+    min-width:0;
 }
 
 .recap-filter-kicker,
@@ -181,34 +249,67 @@
     color:#94a3b8;
 }
 
-.recap-filter-heading strong,
-.recap-data-heading strong{
-    color:var(--recap-ink);
-    font-size:14px;
+.recap-filter-kicker{
+    color:#facc15;
 }
 
-.recap-live-badge{
+.recap-filter-heading strong{
+    color:#fff;
+    font-size:14px;
+    letter-spacing:-.2px;
+}
+
+.recap-filter-note{
+    color:#cbd5e1;
+    font-size:10px;
+    line-height:1.45;
+}
+
+.recap-filter-range{
+    position:relative;
+    z-index:1;
     display:inline-flex;
+    flex:0 0 auto;
     align-items:center;
     gap:6px;
     padding:6px 9px;
-    border:1px solid #bbf7d0;
+    border:1px solid rgba(255,255,255,.14);
     border-radius:999px;
-    background:#f0fdf4;
-    color:#15803d;
-    font-size:10px;
+    background:rgba(255,255,255,.07);
+    color:#e5e7eb;
+    font-size:8.5px;
     font-weight:800;
+    letter-spacing:.8px;
 }
 
 .recap-filter-grid{
     display:grid;
     grid-template-columns:minmax(260px,1fr) minmax(150px,.55fr) minmax(150px,.55fr) auto;
     align-items:end;
-    gap:12px;
+    gap:10px;
+    padding:14px 16px 16px;
 }
 
-.recap-filter-grid > *{
-    align-self:end;
+.recap-filter-grid > .recap-presets{
+    grid-column:1 / -1;
+    width:max-content;
+    max-width:100%;
+    margin-top:2px;
+}
+
+.recap-presets .recap-print-btn{
+    margin-left:2px;
+}
+
+.recap-filter-grid > .recap-presets::before{
+    content:"PILIH CEPAT";
+    flex:0 0 auto;
+    align-self:center;
+    margin-right:2px;
+    color:#94a3b8;
+    font-size:8.5px;
+    font-weight:800;
+    letter-spacing:.8px;
 }
 
 .recap-filter-grid-tenant{
@@ -217,62 +318,77 @@
 
 .recap-presets{
     display:flex;
-    align-items:center;
+    align-items:flex-end;
     flex-wrap:wrap;
     min-height:42px;
-    gap:6px;
+    gap:5px;
 }
 
 .recap-preset{
     min-height:42px;
     padding:0 12px;
-    border:1px solid #dbe2ea;
+    border:1px solid #e2e8f0;
     border-radius:10px;
     background:#fff;
     color:#64748b;
-    font-size:11px;
+    font-size:10.5px;
     font-weight:700;
     cursor:pointer;
-    transition:border-color .2s ease,background .2s ease,color .2s ease;
+    transition:border-color .2s ease,background .2s ease,color .2s ease,box-shadow .2s ease;
 }
 
 .recap-preset:hover{
-    border-color:#c4b5fd;
+    border-color:#c7d2fe;
     color:#4338ca;
+    box-shadow:0 5px 12px rgba(79,70,229,.08);
 }
 
 .recap-preset.is-active{
-    border-color:#fde68a;
-    background:#fffbeb;
+    border-color:#d97706;
+    background:#fff9e8;
     color:#92400e;
+    box-shadow:0 5px 12px rgba(180,83,9,.09);
 }
 
 .recap-date-field{
     display:flex;
     flex-direction:column;
-    gap:6px;
+    justify-content:flex-end;
+    gap:5px;
     min-width:0;
     color:#475569;
-    font-size:10px;
+    font-size:9.5px;
     font-weight:800;
-    letter-spacing:.3px;
+    letter-spacing:.25px;
+}
+
+.recap-date-field > span:first-child{
+    min-height:14px;
+    line-height:14px;
 }
 
 .recap-date-control{
     display:flex;
     align-items:center;
     gap:8px;
+    height:42px;
     min-height:42px;
     padding:0 10px;
-    border:1px solid #dbe2ea;
-    border-radius:10px;
+    border:1px solid #e2e8f0;
+    border-radius:11px;
     background:#fff;
     color:#94a3b8;
+    transition:border-color .2s ease,box-shadow .2s ease;
 }
 
 .recap-date-control:focus-within{
-    border-color:#6366f1;
-    box-shadow:0 0 0 3px rgba(99,102,241,.12);
+    border-color:#818cf8;
+    box-shadow:0 0 0 3px rgba(99,102,241,.11);
+}
+
+.recap-date-control > i{
+    color:#64748b;
+    font-size:11.5px;
 }
 
 .recap-date-control input,
@@ -283,8 +399,12 @@
     outline:0;
     background:transparent;
     color:#334155;
-    font-size:12px;
+    font-size:11.5px;
     font-weight:650;
+}
+
+.recap-filter-grid > .recap-presets::before{
+    display:none;
 }
 
 .recap-date-control select{
@@ -295,60 +415,59 @@
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    gap:8px;
+    gap:7px;
     height:42px;
     min-height:42px;
-    padding:0 16px;
-    border:1px solid #1e293b;
-    border-radius:10px;
-    background:#1e293b;
+    padding:0 15px;
+    border:1px solid #111827;
+    border-radius:11px;
+    background:#111827;
     color:#fff;
-    font-size:11px;
+    font-size:10.5px;
     font-weight:800;
     cursor:pointer;
-    transform:none;
-    transition:background .2s ease,transform .2s ease,box-shadow .2s ease;
+    box-shadow:0 7px 16px rgba(15,23,42,.14);
+    transition:background .2s ease,box-shadow .2s ease;
 }
 
 .recap-print-btn:hover{
-    transform:none;
-    background:#0f172a;
-    box-shadow:0 8px 18px rgba(15,23,42,.16);
+    background:#1f2937;
+    box-shadow:0 10px 22px rgba(15,23,42,.18);
 }
 
 .recap-summary-grid{
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:12px;
-    margin-bottom:16px;
+    gap:10px;
+    margin-bottom:14px;
 }
 
 .recap-summary-card{
     display:flex;
     align-items:center;
-    gap:13px;
+    gap:12px;
     min-width:0;
-    padding:16px;
-    border:1px solid #e8edf5;
-    border-radius:16px;
+    padding:14px 15px;
+    border:1px solid #e5e7eb;
+    border-radius:15px;
     background:#fff;
 }
 
 .recap-summary-primary{
     border-color:#fde68a;
-    background:linear-gradient(135deg,#fffbeb,#fff7ed);
+    background:#fffbeb;
 }
 
 .recap-summary-icon{
     display:grid;
-    flex:0 0 42px;
-    width:42px;
-    height:42px;
+    flex:0 0 40px;
+    width:40px;
+    height:40px;
     place-items:center;
-    border-radius:13px;
+    border-radius:12px;
     background:#f1f5f9;
     color:#475569;
-    font-size:15px;
+    font-size:14px;
 }
 
 .recap-summary-primary .recap-summary-icon{
@@ -359,20 +478,20 @@
 .recap-summary-copy{
     display:flex;
     flex-direction:column;
-    gap:3px;
+    gap:2px;
     min-width:0;
 }
 
 .recap-summary-copy > span{
     color:#64748b;
-    font-size:10px;
+    font-size:9.5px;
     font-weight:750;
 }
 
 .recap-summary-copy strong{
     overflow:hidden;
-    color:#0f172a;
-    font-size:18px;
+    color:#111827;
+    font-size:17px;
     font-weight:850;
     font-variant-numeric:tabular-nums;
     text-overflow:ellipsis;
@@ -382,19 +501,32 @@
 .recap-data-card{
     position:relative;
     overflow:hidden;
-    border:1px solid #e8edf5;
-    border-radius:18px;
+    border:1px solid #e5e7eb;
+    border-radius:17px;
     background:#fff;
 }
 
 .recap-data-heading{
-    padding:16px 18px;
-    border-bottom:1px solid #edf1f6;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:14px 16px;
+    border-bottom:1px solid #edf0f4;
+}
+
+.recap-data-kicker{
+    color:#94a3b8;
+}
+
+.recap-data-heading strong{
+    color:#111827;
+    font-size:13.5px;
 }
 
 .recap-period-label{
     color:#64748b;
-    font-size:11px;
+    font-size:10.5px;
     font-weight:700;
 }
 
@@ -409,22 +541,22 @@
 }
 
 .recap-table th{
-    padding:11px 16px;
-    border-bottom:1px solid #e8edf5;
+    padding:10px 14px;
+    border-bottom:1px solid #e5e7eb;
     background:#f8fafc;
     color:#64748b;
-    font-size:9px;
+    font-size:8.5px;
     font-weight:800;
-    letter-spacing:.8px;
+    letter-spacing:.7px;
     text-align:left;
     text-transform:uppercase;
 }
 
 .recap-table td{
-    padding:13px 16px;
-    border-bottom:1px solid #edf1f6;
+    padding:12px 14px;
+    border-bottom:1px solid #edf0f4;
     color:#334155;
-    font-size:12px;
+    font-size:11.5px;
     vertical-align:middle;
 }
 
@@ -433,7 +565,7 @@
 }
 
 .recap-table tbody tr:hover{
-    background:#fbfcfe;
+    background:#fafbfc;
 }
 
 .recap-cell-center{
@@ -447,17 +579,20 @@
 .recap-product-name{
     display:block;
     overflow:hidden;
-    color:#0f172a;
+    color:#111827;
     font-weight:750;
     text-overflow:ellipsis;
     white-space:nowrap;
 }
 
 .recap-product-meta{
-    display:block;
-    margin-top:3px;
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:5px;
+    margin-top:4px;
     color:#94a3b8;
-    font-size:9.5px;
+    font-size:9px;
     font-weight:650;
 }
 
@@ -469,7 +604,7 @@
     border-radius:999px;
     background:#eef2ff;
     color:#4338ca;
-    font-size:9px;
+    font-size:8.5px;
     font-weight:800;
 }
 
@@ -486,11 +621,16 @@
     color:#c2410c;
 }
 
+.recap-type-utility{
+    background:#ecfdf5;
+    color:#047857;
+}
+
 .recap-cashier{
     display:block;
     overflow:hidden;
     color:#64748b;
-    font-size:10px;
+    font-size:9.5px;
     font-weight:650;
     text-overflow:ellipsis;
     white-space:nowrap;
@@ -514,22 +654,62 @@
 }
 
 .recap-table tfoot td{
-    padding:13px 16px;
-    border-top:1px solid #dbe2ea;
-    background:#f8fafc;
-    color:#0f172a;
+    padding:0;
+    border:0;
+    background:transparent;
+    color:#111827;
     font-weight:800;
 }
 
-.recap-nominal{
-    color:#0f172a;
-    font-weight:800;
+.recap-footer-grid{
+    display:grid;
+    grid-template-columns:31fr 9fr 19fr 18fr 23fr;
+    align-items:center;
+    gap:0;
+    width:100%;
+    padding:12px 14px;
+    border-radius:0 0 12px 12px;
+    background:linear-gradient(135deg,#1d4ed8,#2563eb 58%,#3b82f6);
+    color:#fff;
+    text-align:center;
+    box-shadow:0 8px 18px rgba(37,99,235,.18);
+}
+
+.recap-footer-grid strong{
+    grid-column:1;
+    width:100%;
+    text-align:left;
+    color:#fff;
+}
+
+.recap-footer-qty{
+    grid-column:2;
+    min-width:30px;
+    text-align:center;
+    color:#fff;
     font-variant-numeric:tabular-nums;
 }
 
-.recap-type-utility{
-    background:#ecfdf5;
-    color:#047857;
+.recap-footer-nominal{
+    grid-column:5;
+    justify-self:end;
+    min-width:96px;
+    text-align:right;
+    white-space:nowrap;
+    color:#fff;
+    font-variant-numeric:tabular-nums;
+}
+
+.recap-footer-grid-tenant{
+    grid-template-columns:29fr 14fr 15fr 20fr 22fr;
+}
+
+
+
+.recap-nominal{
+    color:#111827;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
 }
 
 .recap-data-state{
@@ -537,11 +717,15 @@
     align-items:center;
     justify-content:center;
     gap:8px;
-    min-height:150px;
-    padding:24px;
+    min-height:72px;
+    padding:22px;
     color:#64748b;
-    font-size:12px;
+    font-size:11.5px;
     font-weight:700;
+}
+
+.recap-data-state:empty{
+    display:none;
 }
 
 .recap-data-state.is-error{
@@ -556,30 +740,37 @@
 
     .recap-presets{
         grid-column:1 / -1;
+        width:100% !important;
+        max-width:100% !important;
     }
 
-    .recap-print-btn{
-        width:100%;
+    .recap-filter-grid > .recap-presets > .recap-print-btn{
+        flex:0 0 100% !important;
+        width:100% !important;
+    }
+
+    .recap-summary-grid{
+        grid-template-columns:repeat(3,minmax(0,1fr));
     }
 }
 
 @media (max-width:575.98px){
     .recap-page{
-        padding:0 8px;
+        padding:0 8px 12px;
     }
 
     .recap-hero{
-        margin-bottom:12px;
+        margin:12px 0 12px;
         padding:20px;
         border-radius:18px;
     }
 
     .recap-hero h1{
-        font-size:23px;
+        font-size:22px;
     }
 
     .recap-hero p{
-        font-size:11px;
+        font-size:10.5px;
     }
 
     .recap-hero-icon{
@@ -606,22 +797,56 @@
     }
 
     .recap-filter-card{
-        padding:14px;
         border-radius:15px;
     }
 
     .recap-filter-heading{
         align-items:flex-start;
+        padding:14px;
+    }
+
+    .recap-filter-icon{
+        flex-basis:38px;
+        width:38px;
+        height:38px;
+        border-radius:12px;
+        font-size:14px;
+    }
+
+    .recap-filter-heading strong{
+        font-size:13px;
+    }
+
+    .recap-filter-note{
+        font-size:9.5px;
+    }
+
+    .recap-filter-range{
+        display:none;
     }
 
     .recap-filter-grid,
     .recap-filter-grid-tenant{
         grid-template-columns:1fr;
+        padding:12px;
     }
 
     .recap-presets{
         display:grid;
         grid-template-columns:repeat(2,minmax(0,1fr));
+        min-height:0;
+        width:100%;
+        padding:0;
+        border:0;
+        background:transparent;
+        box-shadow:none;
+    }
+
+    .recap-filter-grid > .recap-presets > .recap-print-btn{
+        grid-column:1 / -1;
+        flex:0 0 100% !important;
+        width:100% !important;
+        margin-left:0;
     }
 
     .recap-preset{
@@ -634,26 +859,26 @@
     }
 
     .recap-summary-card{
-        padding:13px;
+        padding:12px;
     }
 
     .recap-summary-copy strong{
-        font-size:16px;
+        font-size:15.5px;
     }
 
     .recap-data-heading{
         align-items:flex-start;
         flex-direction:column;
-        padding:14px;
+        padding:13px 14px;
     }
 
     .recap-period-label{
-        font-size:10px;
+        font-size:9.5px;
     }
 
     .recap-table-wrap{
         overflow:visible;
-        padding:10px;
+        padding:0;
     }
 
     .recap-table,
@@ -670,54 +895,122 @@
 
     .recap-table tbody{
         display:grid;
-        gap:10px;
+        gap:0;
     }
 
     .recap-table tbody tr{
         display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:7px 12px;
-        padding:10px;
-        border:1px solid #e8edf5;
-        border-radius:12px;
+        grid-template-columns:minmax(0,1.35fr) repeat(4,minmax(0,.65fr));
+        align-items:center;
+        gap:0;
+        padding:9px 10px;
+        border:0;
+        border-bottom:1px solid #edf0f4;
+        border-radius:0;
         background:#fff;
     }
 
     .recap-table td{
-        display:flex;
-        align-items:flex-start;
-        flex-direction:column;
-        justify-content:flex-start;
-        gap:2px;
+        display:block;
+        align-items:initial;
+        flex-direction:initial;
+        justify-content:initial;
+        gap:0;
         min-width:0;
-        padding:4px 0;
+        padding:0 4px;
         border-bottom:0;
-        text-align:left !important;
-    }
-
-    .recap-table td:last-child{
-        border-bottom:0;
+        text-align:center !important;
     }
 
     .recap-table td::before{
-        flex:0 0 auto;
-        color:#94a3b8;
-        content:attr(data-label);
-        font-size:9.5px;
-        font-weight:800;
-        letter-spacing:.4px;
-        text-transform:uppercase;
+        display:none;
     }
 
     .recap-table td:first-child{
-        grid-column:1 / -1;
+        grid-column:1;
+        padding-left:0;
+        text-align:left !important;
     }
 
-    .recap-sales-table td:nth-child(4),
-    .recap-sales-table td:nth-child(5),
-    .recap-tenant-table td:nth-child(4),
-    .recap-tenant-table td:nth-child(5){
-        grid-column:auto;
+    .recap-table td:nth-child(2){
+        grid-column:5;
+    }
+
+    .recap-table td:nth-child(3){
+        grid-column:3;
+    }
+
+    .recap-table td:nth-child(4){
+        grid-column:4;
+    }
+
+    .recap-table td:nth-child(5){
+        grid-column:5;
+        padding-right:0;
+    }
+
+    .recap-sales-table td:nth-child(3){
+        display:none;
+    }
+
+    .recap-sales-table td:nth-child(4){
+        grid-column:3;
+    }
+
+    .recap-sales-table td:nth-child(5){
+        grid-column:4;
+    }
+
+    .recap-sales-table tbody tr{
+        grid-template-columns:minmax(0,1.45fr) .55fr .75fr .85fr;
+    }
+
+    .recap-sales-table td:nth-child(1){grid-column:1;}
+    .recap-sales-table td:nth-child(2){grid-column:2;}
+    .recap-sales-table td:nth-child(4){grid-column:3;}
+    .recap-sales-table td:nth-child(5){grid-column:4;}
+
+    .recap-tenant-table tbody tr{
+        grid-template-columns:minmax(0,1.35fr) .58fr .72fr .8fr;
+    }
+
+    .recap-tenant-table td:nth-child(1){grid-column:1;}
+    .recap-tenant-table td:nth-child(2){grid-column:2;}
+    .recap-tenant-table td:nth-child(3){grid-column:3;}
+    .recap-tenant-table td:nth-child(4){display:none;}
+    .recap-tenant-table td:nth-child(5){grid-column:4;}
+
+    .recap-product-name{
+        max-width:100%;
+        font-size:10.5px;
+        text-align:left;
+        white-space:normal;
+        overflow:visible;
+        overflow-wrap:anywhere;
+        text-overflow:clip;
+    }
+
+    .recap-product-meta{
+        margin-top:2px;
+        font-size:8px;
+        text-align:left;
+    }
+
+    .recap-cashier{
+        font-size:8.5px;
+    }
+
+    .recap-type-badge{
+        padding:3px 5px;
+        font-size:8px;
+    }
+
+    .recap-table td:not(:first-child){
+        font-size:9.5px;
+    }
+
+    .recap-table td.recap-nominal{
+        font-size:9.5px;
     }
 
     .recap-table tfoot,
@@ -727,32 +1020,59 @@
         width:100%;
     }
 
-    .recap-table tfoot td{
-        padding:8px 0;
-        border-top:0;
-        background:transparent;
+    .recap-table tfoot.recap-sales-foot tr,
+    .recap-table tfoot.recap-tenant-foot tr{
+        display:block !important;
+        width:100% !important;
+        padding:0;
+        border:0;
+        background:#f8fafc;
+        border-radius:0 0 12px 12px;
+        overflow:hidden;
     }
 
-    .recap-table tfoot td:first-child{
-        padding-top:10px;
-        border-top:1px solid #dbe2ea;
+    .recap-table tfoot.recap-sales-foot tr > td,
+    .recap-table tfoot.recap-tenant-foot tr > td{
+        display:block !important;
+        width:100% !important;
+        padding:0;
+        border:0;
     }
 
-    .recap-tenant-table td:nth-child(2){
-        text-align:center;
+    .recap-footer-grid{
+        grid-template-columns:minmax(0,1.45fr) .55fr .75fr .85fr;
+        gap:0;
+        padding:9px 10px;
     }
 
-    .recap-product-name{
-        max-width:100%;
-        text-align:left;
+    .recap-footer-grid-tenant{
+        grid-template-columns:minmax(0,1.35fr) .58fr .72fr .8fr;
     }
 
-    .recap-product-meta{
-        text-align:left;
+    .recap-footer-grid strong{
+        grid-column:1;
+    }
+
+    .recap-footer-qty{
+        grid-column:2;
+    }
+
+    .recap-footer-nominal{
+        grid-column:4;
+        min-width:0;
+        justify-self:end;
+    }
+
+    .recap-footer-grid-tenant .recap-footer-nominal{
+        grid-column:4;
+    }
+
+    .recap-table tfoot td::before{
+        display:none;
     }
 
     .recap-data-state{
-        min-height:120px;
+        min-height:64px;
     }
 }
 

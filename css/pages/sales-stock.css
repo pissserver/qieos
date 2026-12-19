@@ -645,6 +645,128 @@
     }
 }
 
+@media (min-width:576px) and (max-width:991.98px){
+    .request-stock-card #requestHistory{
+        width:100% !important;
+        min-width:0 !important;
+        border-collapse:separate;
+        border-spacing:0;
+        table-layout:fixed;
+    }
+
+    .request-stock-card #requestHistory thead{
+        display:none;
+    }
+
+    .request-stock-card #requestHistory > tbody,
+    .request-stock-card #requestHistory tbody{
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+        border-top:0 !important;
+    }
+
+    .request-stock-card #requestHistory tbody > tr.history-row{
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) auto auto;
+        grid-template-areas:
+            "main qty status"
+            "date date actions";
+        align-items:center;
+        gap:10px 14px;
+        width:100%;
+        margin:0;
+        padding:14px 16px;
+        border:1px solid #e8edf4;
+        border-radius:16px;
+        background:#fff;
+        box-shadow:0 4px 14px rgba(15,23,42,.045);
+    }
+
+    .request-stock-card .history-row > td{
+        display:block !important;
+        width:auto !important;
+        max-width:100%;
+        min-width:0;
+        padding:0 !important;
+        border:0 !important;
+        background:transparent !important;
+        vertical-align:middle;
+    }
+
+    .request-stock-card .history-row > td:first-child{
+        display:none !important;
+    }
+
+    .request-stock-card .history-row > td:nth-child(2){ grid-area:main; }
+    .request-stock-card .history-row > td:nth-child(3){ grid-area:qty; justify-self:end; }
+    .request-stock-card .history-row > td:nth-child(4){ grid-area:status; justify-self:end; }
+    .request-stock-card .history-row > td:nth-child(5){ grid-area:date; }
+    .request-stock-card .history-row > td:nth-child(6){ grid-area:actions; justify-self:end; }
+
+    .request-stock-card #requestHistory.table-hover > tbody > tr.history-row:hover > *{
+        background-color:transparent !important;
+        box-shadow:none !important;
+    }
+
+    .request-stock-card .history-row .product-wrap{
+        gap:10px;
+        min-width:0;
+    }
+
+    .request-stock-card .history-row .req-code-badge{
+        padding:7px 10px;
+        font-size:11px;
+        letter-spacing:.2px;
+    }
+
+    .request-stock-card .history-row .product-name{
+        font-size:11px;
+        line-height:1.35;
+    }
+
+    .request-stock-card .history-row .product-code{
+        font-size:10px;
+        line-height:1.35;
+    }
+
+    .request-stock-card .history-row .qty-badge{
+        gap:5px;
+        padding:6px 9px;
+        font-size:11px;
+        white-space:nowrap;
+    }
+
+    .request-stock-card .history-row .status-badge{
+        gap:5px;
+        padding:6px 9px;
+        font-size:10px;
+        white-space:nowrap;
+    }
+
+    .request-stock-card .history-row .date-badge{
+        padding:0;
+        border:0;
+        background:none;
+        color:#64748b;
+        font-size:10px;
+        white-space:normal;
+    }
+
+    .request-stock-card .history-row .row-actions{
+        gap:6px;
+    }
+
+    .request-stock-card .history-row .act-btn,
+    .request-stock-card .history-row .lock-hint{
+        flex:0 0 32px;
+        width:32px;
+        height:32px;
+        border-radius:9px;
+        font-size:11px;
+    }
+}
+
 @media (max-width:575.98px){
     .section-card{
         padding:14px;
@@ -1010,15 +1132,16 @@
 
     .request-stock-card #requestHistory tbody > tr.history-row{
         display:grid !important;
-        grid-template-columns:minmax(0,1fr) auto auto;
+        grid-template-columns:minmax(0,1fr) auto;
         grid-template-areas:
-            "code   status actions"
-            "meta   date   qty";
+            "main main"
+            "qty status"
+            "date actions";
         align-items:center;
-        gap:5px 8px;
+        gap:8px 10px;
         width:100%;
         margin:0;
-        padding:11px 12px;
+        padding:13px 14px;
         border-radius:16px;
         border:1px solid rgba(15,23,42,.06);
         background:#fff;
@@ -1037,11 +1160,12 @@
         vertical-align:middle;
     }
 
-    .request-stock-card .history-row > td:nth-child(1){ grid-column:1; grid-row:1 / span 2; min-width:0; }
-    .request-stock-card .history-row > td:nth-child(2){ grid-area:qty; justify-self:end; }
-    .request-stock-card .history-row > td:nth-child(3){ grid-area:status; justify-self:end; }
-    .request-stock-card .history-row > td:nth-child(4){ grid-area:date; justify-self:start; min-width:0; }
-    .request-stock-card .history-row > td:nth-child(5){ grid-area:actions; justify-self:end; }
+    .request-stock-card .history-row > td:first-child{ display:none !important; }
+    .request-stock-card .history-row > td:nth-child(2){ grid-area:main; min-width:0; }
+    .request-stock-card .history-row > td:nth-child(3){ grid-area:qty; justify-self:start; }
+    .request-stock-card .history-row > td:nth-child(4){ grid-area:status; justify-self:end; }
+    .request-stock-card .history-row > td:nth-child(5){ grid-area:date; justify-self:start; min-width:0; }
+    .request-stock-card .history-row > td:nth-child(6){ grid-area:actions; justify-self:end; }
 
     .request-stock-card #requestHistory.table-hover > tbody > tr.history-row:hover > *{
         background-color:transparent !important;

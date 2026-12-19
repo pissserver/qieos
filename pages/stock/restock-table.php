@@ -36,7 +36,6 @@ $q = mysqli_query($conn,"
 <table id="purchaseTable" class="table table-hover align-middle">
 <thead>
 <tr>
-    <th class="text-center">No</th>
     <th>ID FORM</th>
     <th class="text-center">TANGGAL PEMBUATAN</th>
     <th class="text-center">TOTAL ITEM</th>
@@ -47,13 +46,8 @@ $q = mysqli_query($conn,"
 </thead>
 
 <tbody>
-<?php $rowNumber = 1; ?>
 <?php while($d=mysqli_fetch_assoc($q)): ?>
 <tr class="purchase-row<?= (int)$d['used_flag'] === 1 ? ' is-restocked' : '' ?><?= !empty($d['receipt']) ? ' has-receipt' : '' ?>" data-id="<?= $d['id'] ?>" data-date="<?= htmlspecialchars($d['date'], ENT_QUOTES, 'UTF-8') ?>">
-
-    <td class="text-center">
-        <span class="table-row-number"><?= $rowNumber++ ?></span>
-    </td>
 
     <!-- ID -->
     <td>
