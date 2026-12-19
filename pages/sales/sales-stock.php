@@ -18,6 +18,7 @@ $pq = mysqli_query($conn,"
         ON pi.product_id = p.id
         AND pi.deleted_at IS NULL
     WHERE p.category != 'additional'
+      AND p.deleted_at IS NULL
     GROUP BY p.id, p.name, p.code
     ORDER BY p.name ASC
 ");
