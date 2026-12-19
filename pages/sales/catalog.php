@@ -152,7 +152,18 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 <div class="modal-content">
                     <div class="modal-header cart-modal-header">
                         <span class="cart-sheet-handle" aria-hidden="true"></span>
-                        <h5 class="mb-0 cart-modal-title"><i class="fas fa-shopping-cart"></i> <span id="cartModalTitleText">Keranjang</span></h5>
+                        <div class="cart-modal-header-main">
+                            <h5 class="mb-0 cart-modal-title"><i class="fas fa-shopping-cart"></i> <span id="cartModalTitleText">Keranjang</span></h5>
+                            <div class="cart-search-wrap" id="cartSearchWrap" role="search" hidden>
+                                <i class="fas fa-search" aria-hidden="true"></i>
+                                <label class="visually-hidden" for="cartSearchInput">Cari barang di keranjang</label>
+                                <input type="search" id="cartSearchInput" placeholder="Cari barang..." autocomplete="off">
+                                <button type="button" class="cart-search-clear" id="cartSearchClear" data-cart-search-clear aria-label="Hapus pencarian keranjang" hidden>
+                                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <span class="visually-hidden" id="cartSearchStatus" role="status" aria-live="polite"></span>
+                        </div>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
 
