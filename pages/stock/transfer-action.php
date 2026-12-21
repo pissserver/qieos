@@ -34,9 +34,19 @@
                 throw new Exception("Request tidak ditemukan / sudah diproses");
             }
 
+            $approvalTimeResult = mysqli_query($conn, "SELECT NOW() AS approval_time");
+            if(!$approvalTimeResult){
+                throw new Exception(mysqli_error($conn));
+            }
+            $approvalTimeRow = mysqli_fetch_assoc($approvalTimeResult);
+            if(!$approvalTimeRow || empty($approvalTimeRow['approval_time'])){
+                throw new Exception("Waktu approval tidak dapat ditentukan");
+            }
+            $approvalTime = mysqli_real_escape_string($conn, $approvalTimeRow['approval_time']);
+
             /* 🔥 2. AMBIL SEMUA ITEM */
             $items = mysqli_query($conn,"
-                SELECT id, product_id, qty
+                SELECT product_id, qty
                 FROM stock_request_items
                 WHERE request_id = $id
                 ORDER BY product_id ASC, id ASC
@@ -58,7 +68,6 @@
                     throw new Exception("Produk atau qty request tidak valid");
                 }
                 $requestedByProduct[$productId][] = [
-                    'request_item_id' => (int)$it['id'],
                     'qty' => $qty
                 ];
             }
@@ -122,16 +131,6 @@
                             throw new Exception(mysqli_error($conn));
                         }
 
-                        $allocation = mysqli_query($conn,"
-                            INSERT INTO stock_request_item_purchase_items
-                            (request_item_id, purchase_item_id, qty)
-                            VALUES ({$requestItem['request_item_id']}, {$row['id']}, $take)
-                        ");
-
-                        if(!$allocation){
-                            throw new Exception(mysqli_error($conn));
-                        }
-
                         $remaining -= $take;
                         $fifoRows[$fifoIndex]['remaining_qty'] -= $take;
                     }
@@ -142,8 +141,8 @@
 
                     /* CATAT MOVEMENT KE SALES STOCK (ledger) */
                     $log = mysqli_query($conn,"
-                        INSERT INTO sales_stock (product_id, qty, type, request_item_id)
-                        VALUES ($product_id, {$requestItem['qty']}, 'transfer', {$requestItem['request_item_id']})
+                        INSERT INTO sales_stock (product_id, qty, type, created_at)
+                        VALUES ($product_id, {$requestItem['qty']}, 'transfer', '$approvalTime')
                     ");
 
                     if(!$log){
@@ -157,7 +156,7 @@
                 UPDATE stock_requests
                 SET status = 'approved',
                     approved_by = ".(int)$_SESSION['user_id'].",
-                    approved_at = NOW()
+                    approved_at = '$approvalTime'
                 WHERE id = $id
             ");
             if(!$statusUpdated || mysqli_affected_rows($conn) !== 1){

@@ -196,11 +196,6 @@ aplikasi.
 
 4. Buat database `db_kantin` melalui phpMyAdmin, lalu import
    `migrations/20261110_initial_schema.sql`.
-   Untuk database yang sudah dibuat sebelum relasi transfer request tersedia,
-   jalankan `migrations/20261221_stock_request_transfer_links.sql` satu kali.
-   Migrasi ini menghubungkan transfer lama hanya jika produk, qty, dan waktu
-   approval cocok persis ke tepat satu item request; transfer yang ambigu
-   dibiarkan tanpa relasi agar tidak menampilkan nomor form yang keliru.
 
 5. Koneksi default di `script/connection.php` adalah MySQL `localhost`, user
    `root`, password kosong, dan database `db_kantin`. Jika konfigurasi lokal
