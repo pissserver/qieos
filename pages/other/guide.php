@@ -138,6 +138,7 @@ switch ($role) {
         $sections['UMUM'] = array('dashboard', 'pencarian', 'whatsnew', 'chat', 'profil');
         $sections['MASTER'] = array('master-produk', 'master-unit', 'master-supplier', 'master-customer', 'master-user');
         $sections['STOK ACTION'] = array('restock', 'transfer-gudang', 'stok-gudang');
+        $sections['KANTIN'] = array('stok-kantin');
         $sections['TENANT'] = array('tenant');
         $sections['LAPORAN'] = array('laporan-penjualan', 'laporan-tenant');
         $sections['LAINNYA'] = array('update', 'guide', 'database-schema');
