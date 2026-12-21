@@ -234,6 +234,16 @@
                     </a>
                 </li>
 
+                <!-- KANTIN -->
+                <li class="nav-title">KANTIN</li>
+
+                <li class="nav-item <?= ($current_page == 'sales-stock.php') ? 'active' : ''; ?>">
+                    <a href="<?php echo BASE_URL; ?>/pages/sales/sales-stock.php" class="nav-link" data-tooltip="Stok Kantin">
+                        <span class="sidebar-icon"><i class="fas fa-store"></i></span>
+                        <span class="sidebar-text">Stok Kantin</span>
+                    </a>
+                </li>
+
                 <!-- TENANT -->
                 <li class="nav-title">TENANT</li>
 

@@ -56,6 +56,7 @@ if ($role === 'developer') {
         $badge('Belanja & Restock', BASE_URL . '/pages/stock/restock.php', 'fas fa-cart-shopping', 'Stok Action'),
         $badge('Detail Stok', BASE_URL . '/pages/stock/stock.php', 'fas fa-warehouse', 'Stok Action'),
         $badge('Transfer Stok', BASE_URL . '/pages/stock/transfer.php', 'fas fa-truck-loading', 'Stok Action'),
+        $badge('Stok Kantin', BASE_URL . '/pages/sales/sales-stock.php', 'fas fa-store', 'Penjualan'),
         $badge('Tenant', BASE_URL . '/pages/tenant/tenant.php', 'fas fa-store', 'Tenant'),
         $badge('Laporan Penjualan', BASE_URL . '/pages/report/report-sales.php', 'fas fa-chart-bar', 'Laporan'),
         $badge('Laporan Tenant', BASE_URL . '/pages/report/report-tenant.php', 'fas fa-file-invoice-dollar', 'Laporan'),
