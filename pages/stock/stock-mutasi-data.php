@@ -15,7 +15,7 @@
 
    Sumber data:
    - Gudang : purchase_items.qty_stock (masuk) & sales_stock type 'transfer'
-              (keluar ke kantin), terhubung ke item request dan alokasi FIFO.
+              (keluar ke kantin), dicocokkan dengan item request yang unik.
    - Kantin : ledger sales_stock (balance/transfer/sale/return).
    ============================================================ */
 
@@ -72,6 +72,15 @@ $bulan = [
     'Juli','Agustus','September','Oktober','November','Desember'
 ];
 
+$requestFormMatches = "
+    SELECT sri.product_id, sri.qty, sr.approved_at, MAX(sr.code) AS code
+    FROM stock_request_items sri
+    JOIN stock_requests sr ON sr.id = sri.request_id
+    WHERE sr.status = 'approved'
+    GROUP BY sri.product_id, sri.qty, sr.approved_at
+    HAVING COUNT(*) = 1
+";
+
 /* ==================== GUDANG ==================== */
 $gMasukBefore  = mutasi_scalar($conn, "SELECT COALESCE(SUM(pi.qty_stock),0) FROM purchase_items pi JOIN purchases p ON p.id = pi.purchase_id WHERE pi.product_id = $id AND pi.deleted_at IS NULL AND p.deleted_at IS NULL AND p.date < '$from'")
                + mutasi_scalar($conn, "SELECT COALESCE(SUM(qty),0) FROM stock_adjustments WHERE product_id = $id AND location = 'gudang' AND type = 'in' AND created_at < '$startTs'");
@@ -114,18 +123,14 @@ while($qp && $r = mysqli_fetch_assoc($qp)){
 
 $qt = mysqli_query($conn, "
     SELECT ss.created_at AS ts, DATE(ss.created_at) AS tgl, ss.qty,
-           COALESCE(allocated_request.code, direct_request.code) AS request_code
+           request_form.code AS request_code
     FROM sales_stock ss
     LEFT JOIN (
-        SELECT allocation.request_item_id, MAX(sr.code) AS code
-        FROM stock_request_item_purchase_items allocation
-        JOIN purchase_items pi ON pi.id = allocation.purchase_item_id
-        JOIN stock_request_items sri ON sri.id = allocation.request_item_id
-        JOIN stock_requests sr ON sr.id = sri.request_id
-        GROUP BY allocation.request_item_id
-    ) allocated_request ON allocated_request.request_item_id = ss.request_item_id
-    LEFT JOIN stock_request_items direct_item ON direct_item.id = ss.request_item_id
-    LEFT JOIN stock_requests direct_request ON direct_request.id = direct_item.request_id
+        $requestFormMatches
+    ) request_form
+        ON request_form.product_id = ss.product_id
+       AND request_form.qty = ss.qty
+       AND request_form.approved_at = ss.created_at
     WHERE ss.product_id = $id
       AND ss.type = 'transfer'
       AND ss.created_at BETWEEN '$startTs' AND '$endTs'
@@ -215,10 +220,14 @@ $labelsK = [
 ];
 
 $qk = mysqli_query($conn, "
-    SELECT ss.created_at, ss.qty, ss.type, ss.note, sr.code AS request_code
+    SELECT ss.created_at, ss.qty, ss.type, ss.note, request_form.code AS request_code
     FROM sales_stock ss
-    LEFT JOIN stock_request_items sri ON sri.id = ss.request_item_id
-    LEFT JOIN stock_requests sr ON sr.id = sri.request_id
+    LEFT JOIN (
+        $requestFormMatches
+    ) request_form
+        ON request_form.product_id = ss.product_id
+       AND request_form.qty = ss.qty
+       AND request_form.approved_at = ss.created_at
     WHERE ss.product_id = $id
       AND ss.created_at BETWEEN '$startTs' AND '$endTs'
     ORDER BY ss.created_at ASC, ss.id ASC

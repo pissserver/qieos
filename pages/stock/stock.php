@@ -398,11 +398,37 @@ include '../../sessions/session.php';
                 if(window.activeStockId){
                     highlightActiveRow(window.activeStockId);
                 }
+                syncMutasiPanelHeight();
             },100);
         });
     }
 
     /* ============================ PANEL MUTASI STOK ============================ */
+
+    function syncMutasiPanelHeight(){
+        const stockPanel = document.querySelector('.stock-panel-col .section-card');
+        const mutasiPanel = document.querySelector('.fifo-panel-col .fifo-container');
+        if(!stockPanel || !mutasiPanel) return;
+
+        if(window.matchMedia('(min-width: 992px)').matches){
+            const height = stockPanel.getBoundingClientRect().height;
+            if(height > 0) mutasiPanel.style.height = Math.ceil(height) + 'px';
+        } else {
+            mutasiPanel.style.height = '';
+        }
+    }
+
+    let stockPanelResizeObserver = null;
+    function observeMutasiPanelHeight(){
+        const stockPanel = document.querySelector('.stock-panel-col .section-card');
+        if(!stockPanel) return;
+
+        if(typeof ResizeObserver === 'function'){
+            stockPanelResizeObserver = new ResizeObserver(syncMutasiPanelHeight);
+            stockPanelResizeObserver.observe(stockPanel);
+        }
+        syncMutasiPanelHeight();
+    }
 
     window.activeStockId = null;
     window.mutasiToken = 0;
@@ -757,6 +783,7 @@ include '../../sessions/session.php';
     window.addEventListener('resize', function(){
         clearTimeout(stockResizeTimer);
         stockResizeTimer = setTimeout(function(){
+            syncMutasiPanelHeight();
             if(isStockMobile() === stockIsMobile) return;
             stockIsMobile = isStockMobile();
 
@@ -795,10 +822,12 @@ include '../../sessions/session.php';
             if(window.activeStockId){
                 highlightActiveRow(window.activeStockId);
             }
+            syncMutasiPanelHeight();
         }, 250);
     });
 
     $(document).ready(function(){
+        observeMutasiPanelHeight();
         $('#mutasiFrom').val(defaultFromDate());
         $('#mutasiTo').val(defaultToDate());
 

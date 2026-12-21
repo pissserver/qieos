@@ -975,7 +975,7 @@
             height:auto;
         }
 
-        /* Jarak atas seragam di desktop & tablet */
+        /* Jarak atas seragam saat panel ditumpuk. */
         @media (min-width:576px){
             .stock-panel-col .section-card,
             .fifo-panel-col .fifo-container{
@@ -985,12 +985,30 @@
 
         /* Panel Stok Gudang: 50/50 seimbang */
         @media (min-width:992px){
+            .fifo-panel-col .fifo-container{
+                margin-top:0;
+            }
+
             .stock-panel-col{
                 margin-bottom:1.5rem;
             }
 
             .fifo-panel-col{
                 margin-bottom:1.5rem;
+            }
+
+            .fifo-panel-col .fifo-container{
+                display:flex;
+                flex-direction:column;
+                min-height:0;
+                box-sizing:border-box;
+            }
+
+            .fifo-panel-col #fifo-detail{
+                flex:1 1 auto;
+                min-height:0;
+                overflow-y:auto;
+                overscroll-behavior:contain;
             }
 
             /* Sizing tetap normal karena 50/50 */
