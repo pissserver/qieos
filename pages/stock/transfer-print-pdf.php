@@ -70,7 +70,8 @@ $creatorName = trPdfEscape($req['creator_name']);
 $creatorRole = isset($req['creator_role']) && $req['creator_role'] !== '' ? trPdfEscape(ucwords((string) $req['creator_role'])) : 'Staff';
 $status      = trPdfEscape($req['status']);
 $createdAt   = trPdfEscape(trPdfDateId($req['created_at']));
-$printedAt   = trPdfEscape(trPdfDateId(date('Y-m-d'))) . ' · ' . date('H:i');
+$createdTimestamp = strtotime($req['created_at']);
+$createdAtDisplay = $createdAt . ($createdTimestamp !== false ? ' · ' . date('H:i', $createdTimestamp) : '');
 $printedBy   = isset($user['fullname']) && $user['fullname'] !== '' ? trPdfEscape($user['fullname']) : trPdfEscape($_SESSION['username']);
 $printedRole = isset($user['role']) && $user['role'] !== '' ? trPdfEscape(ucwords((string) $user['role'])) : 'Staff';
 
@@ -161,8 +162,8 @@ ob_start();
                 <div class="meta-value"><?= $creatorName ?></div>
             </td>
             <td>
-                <div class="meta-label">Dicetak</div>
-                <div class="meta-value"><?= $printedAt ?></div>
+                <div class="meta-label">Dibuat</div>
+                <div class="meta-value"><?= $createdAtDisplay ?></div>
             </td>
         </tr>
     </table>

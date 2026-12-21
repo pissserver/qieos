@@ -890,6 +890,8 @@ try {
         $filename = $title2 . ' - ' . ($first_date !== '' ? date('d M Y', strtotime($first_date)) : 'Semua') . ' s.d. ' . ($last_date !== '' ? date('d M Y', strtotime($last_date)) : 'Semua') . '.pdf';
     }
 
+    $filename = 'Qieos ' . $filename;
+
     $dompdf->stream($filename, [
         'Attachment' => false
     ]);
