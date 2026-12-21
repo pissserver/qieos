@@ -15,7 +15,7 @@
 
    Sumber data:
    - Gudang : purchase_items.qty_stock (masuk) & sales_stock type 'transfer'
-              (keluar ke kantin).
+              (keluar ke kantin), terhubung ke item request dan alokasi FIFO.
    - Kantin : ledger sales_stock (balance/transfer/sale/return).
    ============================================================ */
 
@@ -113,19 +113,37 @@ while($qp && $r = mysqli_fetch_assoc($qp)){
 }
 
 $qt = mysqli_query($conn, "
-    SELECT created_at AS ts, DATE(created_at) AS tgl, qty
-    FROM sales_stock
-    WHERE product_id = $id
-      AND type = 'transfer'
-      AND created_at BETWEEN '$startTs' AND '$endTs'
-    ORDER BY created_at ASC, id ASC
+    SELECT ss.created_at AS ts, DATE(ss.created_at) AS tgl, ss.qty,
+           COALESCE(allocated_request.code, direct_request.code) AS request_code
+    FROM sales_stock ss
+    LEFT JOIN (
+        SELECT allocation.request_item_id, MAX(sr.code) AS code
+        FROM stock_request_item_purchase_items allocation
+        JOIN purchase_items pi ON pi.id = allocation.purchase_item_id
+        JOIN stock_request_items sri ON sri.id = allocation.request_item_id
+        JOIN stock_requests sr ON sr.id = sri.request_id
+        GROUP BY allocation.request_item_id
+    ) allocated_request ON allocated_request.request_item_id = ss.request_item_id
+    LEFT JOIN stock_request_items direct_item ON direct_item.id = ss.request_item_id
+    LEFT JOIN stock_requests direct_request ON direct_request.id = direct_item.request_id
+    WHERE ss.product_id = $id
+      AND ss.type = 'transfer'
+      AND ss.created_at BETWEEN '$startTs' AND '$endTs'
+    ORDER BY ss.created_at ASC, ss.id ASC
 ");
+if(!$qt){
+    error_log('[QIEOS Stock Mutation] Gagal memuat riwayat transfer gudang: ' . mysqli_error($conn));
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Gagal memuat riwayat transfer gudang.';
+    exit;
+}
 while($qt && $r = mysqli_fetch_assoc($qt)){
     $rowsG[] = [
         'tgl'    => $r['tgl'],
         'ts'     => $r['ts'],
         'title'  => 'Transfer ke Kantin',
-        'sub'    => '',
+        'sub'    => !empty($r['request_code']) ? $r['request_code'] : '',
         'masuk'  => 0,
         'keluar' => (int)$r['qty'],
         'saldo'  => 0,
@@ -197,20 +215,33 @@ $labelsK = [
 ];
 
 $qk = mysqli_query($conn, "
-    SELECT created_at, qty, type, note
-    FROM sales_stock
-    WHERE product_id = $id
-      AND created_at BETWEEN '$startTs' AND '$endTs'
-    ORDER BY created_at ASC, id ASC
+    SELECT ss.created_at, ss.qty, ss.type, ss.note, sr.code AS request_code
+    FROM sales_stock ss
+    LEFT JOIN stock_request_items sri ON sri.id = ss.request_item_id
+    LEFT JOIN stock_requests sr ON sr.id = sri.request_id
+    WHERE ss.product_id = $id
+      AND ss.created_at BETWEEN '$startTs' AND '$endTs'
+    ORDER BY ss.created_at ASC, ss.id ASC
 ");
+if(!$qk){
+    error_log('[QIEOS Stock Mutation] Gagal memuat riwayat transfer kantin: ' . mysqli_error($conn));
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Gagal memuat riwayat transfer kantin.';
+    exit;
+}
 $saldoK = $kAwal;
 while($qk && $r = mysqli_fetch_assoc($qk)){
     $q = (int)$r['qty'];
     $saldoK += $q;
+    $sub = $r['note'] ?: '';
+    if($r['type'] === 'transfer' && !empty($r['request_code'])){
+        $sub = $r['request_code'];
+    }
     $rowsK[] = [
         'tgl'    => substr($r['created_at'], 0, 10),
         'title'  => $r['type'] === 'adjustment' ? ($q > 0 ? 'Adjustment Penambahan' : 'Adjustment Pengurangan') : (isset($labelsK[$r['type']]) ? $labelsK[$r['type']] : ucfirst($r['type'])),
-        'sub'    => $r['note'] ?: '',
+        'sub'    => $sub,
         'masuk'  => $q > 0 ? $q : 0,
         'keluar' => $q < 0 ? -$q : 0,
         'saldo'  => $saldoK

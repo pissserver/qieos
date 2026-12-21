@@ -36,7 +36,7 @@
 
             /* 🔥 2. AMBIL SEMUA ITEM */
             $items = mysqli_query($conn,"
-                SELECT product_id, qty
+                SELECT id, product_id, qty
                 FROM stock_request_items
                 WHERE request_id = $id
                 ORDER BY product_id ASC, id ASC
@@ -53,15 +53,20 @@
             $requestedByProduct = [];
             while($it = mysqli_fetch_assoc($items)){
                 $productId = (int)$it['product_id'];
-                $requestedByProduct[$productId] = ($requestedByProduct[$productId] ?? 0) + (int)$it['qty'];
+                $qty = (int)$it['qty'];
+                if($productId <= 0 || $qty <= 0){
+                    throw new Exception("Produk atau qty request tidak valid");
+                }
+                $requestedByProduct[$productId][] = [
+                    'request_item_id' => (int)$it['id'],
+                    'qty' => $qty
+                ];
             }
             ksort($requestedByProduct, SORT_NUMERIC);
 
             /* 🔥 3. PROSES SETIAP ITEM (FIFO) */
-            foreach($requestedByProduct as $product_id => $qty){
-                if($qty <= 0){
-                    throw new Exception("Qty request tidak valid");
-                }
+            foreach($requestedByProduct as $product_id => $requestItems){
+                $qty = array_sum(array_column($requestItems, 'qty'));
 
                 /* Lock stok sebelum menghitung jumlah yang dapat dipindahkan. */
                 $fifo = mysqli_query($conn,"
@@ -98,37 +103,52 @@
                     throw new Exception("$name: stok gudang " . number_format($stok) . ", request " . number_format($qty) . ", kurang " . number_format($shortage));
                 }
 
-                $remaining = $qty;
-                foreach($fifoRows as $row){
-                    if($remaining <= 0) break;
+                foreach($requestItems as $requestItem){
+                    $remaining = $requestItem['qty'];
 
-                    $take = min($remaining, $row['remaining_qty']);
+                    for($fifoIndex = 0; $fifoIndex < count($fifoRows) && $remaining > 0; $fifoIndex++){
+                        $row = $fifoRows[$fifoIndex];
+                        if($row['remaining_qty'] <= 0) continue;
 
-                    $update = mysqli_query($conn,"
-                        UPDATE purchase_items
-                        SET remaining_qty = remaining_qty - $take
-                        WHERE id = {$row['id']}
-                    ");
+                        $take = min($remaining, $row['remaining_qty']);
 
-                    if(!$update){
-                        throw new Exception(mysqli_error($conn));
+                        $update = mysqli_query($conn,"
+                            UPDATE purchase_items
+                            SET remaining_qty = remaining_qty - $take
+                            WHERE id = {$row['id']}
+                        ");
+
+                        if(!$update){
+                            throw new Exception(mysqli_error($conn));
+                        }
+
+                        $allocation = mysqli_query($conn,"
+                            INSERT INTO stock_request_item_purchase_items
+                            (request_item_id, purchase_item_id, qty)
+                            VALUES ({$requestItem['request_item_id']}, {$row['id']}, $take)
+                        ");
+
+                        if(!$allocation){
+                            throw new Exception(mysqli_error($conn));
+                        }
+
+                        $remaining -= $take;
+                        $fifoRows[$fifoIndex]['remaining_qty'] -= $take;
                     }
 
-                    $remaining -= $take;
-                }
+                    if($remaining > 0){
+                        throw new Exception("Stok berubah saat transfer diproses. Muat ulang request dan coba lagi.");
+                    }
 
-                if($remaining > 0){
-                    throw new Exception("Stok berubah saat transfer diproses. Muat ulang request dan coba lagi.");
-                }
+                    /* CATAT MOVEMENT KE SALES STOCK (ledger) */
+                    $log = mysqli_query($conn,"
+                        INSERT INTO sales_stock (product_id, qty, type, request_item_id)
+                        VALUES ($product_id, {$requestItem['qty']}, 'transfer', {$requestItem['request_item_id']})
+                    ");
 
-                /* CATAT MOVEMENT KE SALES STOCK (ledger) */
-                $log = mysqli_query($conn,"
-                    INSERT INTO sales_stock (product_id, qty, type)
-                    VALUES ($product_id, $qty, 'transfer')
-                ");
-
-                if(!$log){
-                    throw new Exception(mysqli_error($conn));
+                    if(!$log){
+                        throw new Exception(mysqli_error($conn));
+                    }
                 }
             }
 
