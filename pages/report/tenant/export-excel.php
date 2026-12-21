@@ -432,8 +432,7 @@ foreach(range('A','E') as $col){
 // ============================
 
 
-$filename =
-$title2.
+$filename = 'Qieos ' . $title2.
 " - ".
 date('d M Y',strtotime($first_date)).
 " s.d. ".

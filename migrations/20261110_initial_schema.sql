@@ -146,8 +146,10 @@ CREATE TABLE `sales_stock` (
   `qty` int DEFAULT '0',
   `type` varchar(20) NOT NULL DEFAULT 'transfer',
   `note` varchar(255) DEFAULT NULL,
+  `request_item_id` int DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `idx_sales_stock_request_item` (`request_item_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -174,6 +176,18 @@ CREATE TABLE `stock_request_items` (
   `qty` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_request` (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `stock_request_item_purchase_items` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `request_item_id` int NOT NULL,
+  `purchase_item_id` int NOT NULL,
+  `qty` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_request_item_purchase_item` (`request_item_id`,`purchase_item_id`),
+  KEY `idx_purchase_item` (`purchase_item_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

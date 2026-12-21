@@ -493,7 +493,7 @@ if ($tab === 'category' && $detail === 1) {
         ob_end_clean();
     }
 
-    $filename = $title2 . ' (Detail) - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
+    $filename = 'Qieos ' . $title2 . ' (Detail) - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
 
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -649,7 +649,7 @@ if ($tab === 'summary' && $detail === 1) {
         ob_end_clean();
     }
 
-    $filename = $title2 . ' (Detail) - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
+    $filename = 'Qieos ' . $title2 . ' (Detail) - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
 
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -862,7 +862,7 @@ if ($tab === 'best' && $detail === 1) {
         ob_end_clean();
     }
 
-    $filename = $title2 . ' (Detail) - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
+    $filename = 'Qieos ' . $title2 . ' (Detail) - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
 
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -1308,9 +1308,9 @@ if (ob_get_length()) {
 if ($tab === 'purchase' && $purchaseFormName !== '') {
     $safeForm = preg_replace('/[\\\\\/:*?"<>|]/', '_', $purchaseFormName);
     $safeDate = $purchaseDateFile !== '' && $purchaseDateFile !== '0000-00-00' ? date('Ymd', strtotime($purchaseDateFile)) : date('Ymd');
-    $filename = 'Laporan Pembelian - ' . $safeForm . ' - ' . $safeDate . '.xlsx';
+    $filename = 'Qieos Laporan Pembelian - ' . $safeForm . ' - ' . $safeDate . '.xlsx';
 } else {
-    $filename = $title2 . ' - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
+    $filename = 'Qieos ' . $title2 . ' - ' . date('d M Y', strtotime($first_date)) . ' s.d. ' . date('d M Y', strtotime($last_date)) . '.xlsx';
 }
 
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

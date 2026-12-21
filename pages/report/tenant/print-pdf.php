@@ -559,7 +559,7 @@ if (ob_get_length()) {
     ob_end_clean();
 }
 
-$filename = $title2 . ' - ' . ($first_date !== '' ? date('d M Y', strtotime($first_date)) : 'Semua') . ' s.d. ' . ($last_date !== '' ? date('d M Y', strtotime($last_date)) : 'Semua') . '.pdf';
+$filename = 'Qieos ' . $title2 . ' - ' . ($first_date !== '' ? date('d M Y', strtotime($first_date)) : 'Semua') . ' s.d. ' . ($last_date !== '' ? date('d M Y', strtotime($last_date)) : 'Semua') . '.pdf';
 
 $dompdf->stream($filename, [
     'Attachment' => false
