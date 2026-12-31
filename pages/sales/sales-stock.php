@@ -117,11 +117,17 @@ while($prod = mysqli_fetch_assoc($pq)){
                                 <!-- Daftar item -->
                                 <div id="itemsContainer" class="mt-4"></div>
 
-                                <!-- Tombol tambah -->
-                                <button type="button" id="addItemBtn" class="btn-add-item">
-                                    <i class="fas fa-plus me-2"></i>
-                                    Tambah Produk
-                                </button>
+                                <!-- Tombol tambah dan import -->
+                                <div class="request-stock-actions">
+                                    <button type="button" id="addItemBtn" class="btn-add-item">
+                                        <i class="fas fa-plus me-2"></i>
+                                        Tambah Produk
+                                    </button>
+                                    <button type="button" id="btnImportRequest" class="btn-import-request">
+                                        <i class="fas fa-file-import" aria-hidden="true"></i>
+                                        Import Excel
+                                    </button>
+                                </div>
 
                                 <!-- Ringkasan + submit -->
                                 <div class="req-summary">
@@ -186,6 +192,50 @@ while($prod = mysqli_fetch_assoc($pq)){
                 </div>
             </div>
         </main>
+
+        <div class="modal fade" id="importRequestModal" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content request-import-modal">
+                    <div class="request-import-header">
+                        <div class="request-import-heading">
+                            <span class="request-import-icon" aria-hidden="true"><i class="fas fa-file-import"></i></span>
+                            <span>
+                                <strong>Import Request Stok</strong>
+                                <small>Isi form request dari file Excel</small>
+                            </span>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="request-import-body">
+                        <div class="request-import-guide">
+                            <p><i class="fas fa-info-circle" aria-hidden="true"></i> Unduh template, isi daftar produk dan qty, lalu unggah kembali.</p>
+                            <p>Kolom <b>produk</b> dan <b>qty</b> wajib diisi. Nama produk harus sama dengan produk yang tersedia. Baris contoh yang diawali <code>#</code> dilewati. Data hanya masuk ke form request, belum dikirim ke gudang.</p>
+                        </div>
+                        <a href="sales-stock-template.php" class="btn-request-template">
+                            <i class="fas fa-file-download" aria-hidden="true"></i> Download Template
+                        </a>
+                        <form id="importRequestForm" enctype="multipart/form-data">
+                            <label class="request-import-dropzone" id="requestImportDropzone" for="requestImportFile">
+                                <input type="file" id="requestImportFile" name="file" accept=".xlsx,.xls" hidden>
+                                <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                                <span>Klik untuk <b>pilih file</b> Excel</span>
+                                <small>Format .xlsx / .xls · maksimal 5MB</small>
+                            </label>
+                            <div class="request-import-fileinfo d-none" id="requestImportFileInfo">
+                                <i class="fas fa-file-excel" aria-hidden="true"></i>
+                                <span id="requestImportFileName"></span>
+                                <button type="button" id="requestImportFileRemove" aria-label="Hapus file"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="request-import-footer">
+                                <button type="submit" class="btn-request-import-submit" id="btnRequestImportSubmit">
+                                    <i class="fas fa-upload" aria-hidden="true"></i> Import Sekarang
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <?php include '../components/modals/request-detail-modal.php'; ?>
 
@@ -537,6 +587,106 @@ while($prod = mysqli_fetch_assoc($pq)){
                     });
                 });
             }
+
+            function populateRequestImportItems(items){
+                const container = document.getElementById("itemsContainer");
+                items.forEach(function(item){
+                    const productId = String(item.product_id);
+                    let row = Array.from(container.querySelectorAll(".req-item")).find(function(candidate){
+                        return candidate.querySelector(".item-select").value === productId;
+                    });
+                    const existingProduct = Boolean(row);
+
+                    if(!row){
+                        row = Array.from(container.querySelectorAll(".req-item")).find(function(candidate){
+                            return !candidate.querySelector(".item-select").value &&
+                                !candidate.querySelector(".item-qty").value;
+                        });
+                    }
+                    if(!row) row = addItem();
+
+                    const productSelect = row.querySelector(".item-select");
+                    if(!productSelect.value){
+                        productSelect.value = productId;
+                        $(productSelect).trigger("change");
+                    }
+                    const qtyInput = row.querySelector(".item-qty");
+                    const currentQty = existingProduct ? parseInt(qtyInput.value || 0, 10) : 0;
+                    qtyInput.value = currentQty + item.qty;
+                    refreshRow(row);
+                });
+                reindexItems();
+                updateSummary();
+            }
+
+            $(document).on("click", "#btnImportRequest", function(){
+                $("#importRequestModal").modal("show");
+            });
+
+            $(document).on("change", "#requestImportFile", function(){
+                const file = this.files && this.files[0];
+                if(!file) return;
+                $("#requestImportFileName").text(file.name);
+                $("#requestImportFileInfo").removeClass("d-none");
+                $("#requestImportDropzone").addClass("d-none");
+            });
+
+            $(document).on("click", "#requestImportFileRemove", function(){
+                $("#requestImportFile").val("");
+                $("#requestImportFileInfo").addClass("d-none");
+                $("#requestImportDropzone").removeClass("d-none");
+            });
+
+            $("#importRequestModal").on("hidden.bs.modal", function(){
+                $("#importRequestForm")[0].reset();
+                $("#requestImportFile").val("");
+                $("#requestImportFileInfo").addClass("d-none");
+                $("#requestImportDropzone").removeClass("d-none");
+            });
+
+            $(document).on("submit", "#importRequestForm", function(event){
+                event.preventDefault();
+                if(!document.getElementById("requestImportFile").files[0]){
+                    QToast("Perhatian", "Pilih file Excel terlebih dahulu", "warning");
+                    return;
+                }
+
+                const button = document.getElementById("btnRequestImportSubmit");
+                const originalHtml = button.innerHTML;
+                button.disabled = true;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Memproses...';
+
+                fetch("sales-stock-import-preview.php", {
+                    method: "POST",
+                    body: new FormData(this)
+                })
+                .then(function(response){ return response.json(); })
+                .then(function(result){
+                    if(result.status !== "success"){
+                        QToast("Gagal", result.message || "File Excel tidak dapat diproses", "error");
+                        return;
+                    }
+                    if(!Array.isArray(result.items) || result.items.length === 0){
+                        QToast("Gagal", "Tidak ada baris valid untuk dimasukkan ke form", "error");
+                        if(result.errors && result.errors.length) console.warn("Baris import dilewati:", result.errors);
+                        return;
+                    }
+
+                    populateRequestImportItems(result.items);
+                    $("#importRequestModal").modal("hide");
+                    let message = "Data dari " + result.items.length + " baris dimasukkan ke form untuk diperiksa";
+                    if(result.errors && result.errors.length) message += ", " + result.errors.length + " baris dilewati";
+                    QToast("Import Selesai", message, result.errors && result.errors.length ? "warning" : "success");
+                    if(result.errors && result.errors.length) console.warn("Baris import dilewati:", result.errors);
+                })
+                .catch(function(){
+                    QToast("Error", "Gagal memproses file Excel", "error");
+                })
+                .finally(function(){
+                    button.disabled = false;
+                    button.innerHTML = originalHtml;
+                });
+            });
 
             /* ---------- init ---------- */
             document.getElementById("addItemBtn").addEventListener("click", function(){

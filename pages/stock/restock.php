@@ -287,9 +287,15 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                                     <strong><?= htmlspecialchars($formNumber, ENT_QUOTES, 'UTF-8') ?></strong>
                                 </div>
                             </div>
-                            <div class="purchase-item-count" id="purchaseItemCount" role="status" aria-atomic="true">
-                                <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
-                                <span>0 produk dipilih</span>
+                            <div class="purchase-item-actions">
+                                <div class="purchase-item-count" id="purchaseItemCount" role="status" aria-atomic="true">
+                                    <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
+                                    <span>0 produk dipilih</span>
+                                </div>
+                                <button type="button" class="btn-restock-import" id="btnImportRestock" aria-label="Import daftar belanja dari Excel">
+                                    <i class="fas fa-file-import" aria-hidden="true"></i>
+                                    Import Excel
+                                </button>
                             </div>
                         </div>
                         <script>
@@ -363,6 +369,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                                         <input type="number"
                                             name="qty_buy[]"
                                             class="form-control"
+                                            step="1"
                                             placeholder="Qty"
                                             required>
                                     </div>
@@ -392,6 +399,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                                             name="price_buy[]"
                                             class="form-control"
                                             placeholder="Total Harga Produk"
+                                            step="any"
                                             min="0"
                                             required>
                                     </div>
@@ -433,6 +441,51 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
     </div>   
 </div>
 </main>
+
+<!-- IMPORT RESTOCK MODAL -->
+<div class="modal fade" id="importRestockModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content stock-panel border-0">
+            <div class="panel-header panel-dark my-3 mx-3 restock-import-header">
+                <div class="panel-left">
+                    <div class="panel-icon"><i class="fas fa-file-import" aria-hidden="true"></i></div>
+                    <div>
+                        <div class="panel-title">Import Daftar Belanja</div>
+                        <div class="panel-subtitle">Isi form restock dari file Excel</div>
+                    </div>
+                </div>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="restock-import-body">
+                <div class="restock-import-guide">
+                    <p><i class="fas fa-info-circle" aria-hidden="true"></i> Unduh template, isi daftar produk, lalu unggah file tersebut.</p>
+                    <p>Kolom <b>nama_barang</b>, <b>qty</b>, dan <b>total_harga</b> wajib diisi. Nama barang harus sama dengan produk yang tersedia. Baris contoh yang diawali <code>#</code> akan dilewati. Data hanya dimasukkan ke form ini; periksa kembali sebelum menekan Save.</p>
+                </div>
+                <a href="restock-template.php" class="btn-restock-template">
+                    <i class="fas fa-file-download" aria-hidden="true"></i> Download Template
+                </a>
+                <form id="importRestockForm" enctype="multipart/form-data">
+                    <label class="restock-import-dropzone" id="restockImportDropzone" for="restockImportFile">
+                        <input type="file" id="restockImportFile" name="file" accept=".xlsx,.xls" hidden>
+                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                        <span>Klik untuk <b>pilih file</b> Excel</span>
+                        <small>Format .xlsx / .xls · maksimal 5MB</small>
+                    </label>
+                    <div class="restock-import-fileinfo d-none" id="restockImportFileInfo">
+                        <i class="fas fa-file-excel" aria-hidden="true"></i>
+                        <span id="restockImportFileName"></span>
+                        <button type="button" id="restockImportFileRemove" aria-label="Hapus file"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="restock-import-footer">
+                        <button type="submit" class="btn-save" id="btnRestockImportSubmit">
+                            <i class="fas fa-upload" aria-hidden="true"></i> Import Sekarang
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- EDIT MODAL -->
 <div class="modal fade" id="editPurchaseModal" tabindex="-1" data-bs-backdrop="static">
@@ -605,7 +658,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             <div class="col-md-2">
                 <div class="input-group-modern">
                     <div class="input-icon input-icon-qty"><i class="fas fa-cubes"></i></div>
-                    <input type="number" name="qty_buy[]" class="form-control" placeholder="Qty" required>
+                    <input type="number" name="qty_buy[]" class="form-control" step="1" placeholder="Qty" required>
                 </div>
             </div>
             <div class="col-md-2">
@@ -619,7 +672,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
             <div class="col-md-5 item-price">
                 <div class="input-group-modern">
                     <div class="input-icon input-icon-price"><i class="fas fa-wallet"></i></div>
-                    <input type="number" name="price_buy[]" class="form-control" placeholder="Total Harga Produk" min="0">
+                    <input type="number" name="price_buy[]" class="form-control" step="any" placeholder="Total Harga Produk" min="0">
                 </div>
             </div>
         `;
@@ -657,6 +710,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         const container = document.getElementById('itemsContainerEdit');
         const totalLabel = document.getElementById('editPurchaseTotal');
         const countLabel = document.getElementById('editPurchaseItemCount');
+        const qtyTotalLabel = document.getElementById('editPurchaseQtyTotal');
         if(!container || !totalLabel) return;
 
         const prices = container.querySelectorAll('input[name="price_buy[]"]');
@@ -670,10 +724,18 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         if(countLabel){
             countLabel.textContent = container.querySelectorAll('.item-row').length + ' item';
         }
+        if(qtyTotalLabel){
+            let qtyTotal = 0;
+            container.querySelectorAll('input[name="qty_buy[]"]').forEach(function(input){
+                const qty = input.value.trim() === '' ? 0 : Number(input.value);
+                if(Number.isFinite(qty)) qtyTotal += qty;
+            });
+            qtyTotalLabel.textContent = qtyTotal.toLocaleString('id-ID', {maximumFractionDigits: 2});
+        }
     }
 
     document.addEventListener('input', function(event){
-        if(event.target.matches('#itemsContainerEdit input[name="price_buy[]"]')){
+        if(event.target.matches('#itemsContainerEdit input[name="price_buy[]"], #itemsContainerEdit input[name="qty_buy[]"]')){
             updateEditPurchaseTotal();
         }
     });
@@ -1277,6 +1339,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                         <input type="number"
                             name="qty_buy[]"
                             class="form-control"
+                            step="1"
                             placeholder="Qty"
                             required>
                     </div>
@@ -1306,6 +1369,7 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
                             name="price_buy[]"
                             class="form-control"
                             placeholder="Total Harga Produk"
+                            step="any"
                             min="0">
                     </div>
                 </div>
@@ -1974,6 +2038,100 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
         if(!printWindow){
             QToast('Gagal', 'Izinkan pop-up browser untuk membuka dokumen PDF', 'error');
         }
+    });
+
+    $(document).on('click', '#btnImportRestock', function(){
+        $('#importRestockModal').modal('show');
+    });
+
+    $(document).on('change', '#restockImportFile', function(){
+        const file = this.files && this.files[0];
+        if(!file) return;
+        $('#restockImportFileName').text(file.name);
+        $('#restockImportFileInfo').removeClass('d-none');
+        $('#restockImportDropzone').addClass('d-none');
+    });
+
+    $(document).on('click', '#restockImportFileRemove', function(){
+        $('#restockImportFile').val('');
+        $('#restockImportFileInfo').addClass('d-none');
+        $('#restockImportDropzone').removeClass('d-none');
+    });
+
+    $('#importRestockModal').on('hidden.bs.modal', function(){
+        $('#importRestockForm')[0].reset();
+        $('#restockImportFile').val('');
+        $('#restockImportFileInfo').addClass('d-none');
+        $('#restockImportDropzone').removeClass('d-none');
+    });
+
+    function populateRestockImportItems(items){
+        const container = document.getElementById('itemsContainer');
+        items.forEach(function(item){
+            let row = null;
+            const firstRow = container.querySelector('.item-row');
+            if(firstRow &&
+                !firstRow.querySelector('.product-select').value &&
+                !firstRow.querySelector('[name="qty_buy[]"]').value &&
+                !firstRow.querySelector('[name="price_buy[]"]').value){
+                row = firstRow;
+            }else{
+                row = addItem();
+            }
+
+            const productSelect = row.querySelector('.product-select');
+            $(productSelect).val(String(item.product_id)).trigger('change');
+            row.querySelector('[name="qty_buy[]"]').value = item.qty;
+            row.querySelector('[name="price_buy[]"]').value = item.total_price;
+            const unitSelect = row.querySelector('.unit-select');
+            $(unitSelect).val(item.unit).trigger('change');
+        });
+        updatePurchaseItemCount();
+    }
+
+    $(document).on('submit', '#importRestockForm', function(event){
+        event.preventDefault();
+        const file = document.getElementById('restockImportFile').files[0];
+        if(!file){
+            QToast('Perhatian', 'Pilih file Excel terlebih dahulu', 'warning');
+            return;
+        }
+
+        const button = document.getElementById('btnRestockImportSubmit');
+        const originalHtml = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Memproses...';
+
+        fetch('restock-import-preview.php', {
+            method: 'POST',
+            body: new FormData(this)
+        })
+        .then(function(response){ return response.json(); })
+        .then(function(result){
+            if(result.status !== 'success'){
+                QToast('Gagal', result.message || 'File Excel tidak dapat diproses', 'error');
+                return;
+            }
+            if(!Array.isArray(result.items) || result.items.length === 0){
+                QToast('Gagal', 'Tidak ada baris valid untuk dimasukkan ke form', 'error');
+                if(result.errors && result.errors.length) console.warn('Baris import dilewati:', result.errors);
+                return;
+            }
+
+            populateRestockImportItems(result.items);
+            $('#importRestockModal').modal('hide');
+            let message = result.items.length + ' item dimasukkan ke form untuk diperiksa';
+            if(result.errors && result.errors.length) message += ', ' + result.errors.length + ' baris dilewati';
+            QToast('Import Selesai', message, result.errors && result.errors.length ? 'warning' : 'success');
+            if(result.errors && result.errors.length) console.warn('Baris import dilewati:', result.errors);
+        })
+        .catch(function(){
+            QToast('Error', 'Gagal memproses file Excel', 'error');
+        })
+        .finally(function(){
+            button.disabled = false;
+            button.innerHTML = originalHtml;
+        });
     });
 
 </script>

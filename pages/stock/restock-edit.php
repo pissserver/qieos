@@ -56,6 +56,9 @@ while($item = mysqli_fetch_assoc($q)){
 $totalPurchasePrice = array_sum(array_map(function($item){
     return (float)$item['price_buy'];
 }, $items));
+$totalPurchaseQty = array_sum(array_map(function($item){
+    return (float)$item['qty_buy'];
+}, $items));
 $defaultSupplierId = count($items) > 0 ? (int)$items[0]['supplier_id'] : 0;
 $defaultInvoiceNo = count($items) > 0 ? (string)$items[0]['invoice_no'] : '';
 
@@ -332,7 +335,10 @@ function buildUnitOptions($productUnits, $productId, $current){
             </span>
             <span class="purchase-edit-total-label">
                 <strong>Total keseluruhan</strong>
-                <small id="editPurchaseItemCount"><?= count($items) ?> item</small>
+                <span class="purchase-edit-total-metrics">
+                    <small id="editPurchaseItemCount"><?= count($items) ?> item</small>
+                    <small class="purchase-edit-qty-badge">Total qty: <span id="editPurchaseQtyTotal"><?= number_format($totalPurchaseQty, 0, ',', '.') ?></span></small>
+                </span>
             </span>
         </div>
         <strong class="purchase-edit-total-amount" id="editPurchaseTotal" aria-live="polite" aria-atomic="true">
