@@ -1,8 +1,8 @@
 <?php
 include '../../sessions/session.php';
 
-$isDeveloper = ($user['role'] ?? '') === 'developer';
-$defaultTab = $isDeveloper ? 'sales' : 'tenant';
+$canViewSales = in_array(($user['role'] ?? ''), ['developer', 'staff kasir'], true);
+$defaultTab = $canViewSales ? 'sales' : 'tenant';
 ?>
 
 <!doctype html>
@@ -31,7 +31,7 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
 
     <section class="recap-shell">
         <div class="recap-tabs" role="tablist" aria-label="Jenis rekap">
-            <?php if($isDeveloper): ?>
+            <?php if($canViewSales): ?>
             <button type="button"
                     class="recap-tab is-active"
                     id="salesTab"
@@ -45,10 +45,10 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
             <?php endif; ?>
 
             <button type="button"
-                    class="recap-tab<?= !$isDeveloper ? ' is-active' : '' ?>"
+                    class="recap-tab<?= !$canViewSales ? ' is-active' : '' ?>"
                     id="tenantTab"
                     role="tab"
-                    aria-selected="<?= !$isDeveloper ? 'true' : 'false' ?>"
+                    aria-selected="<?= !$canViewSales ? 'true' : 'false' ?>"
                     aria-controls="tenantPanel"
                     data-recap-tab="tenant">
                 <i class="fas fa-building" aria-hidden="true"></i>
@@ -56,7 +56,7 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
             </button>
         </div>
 
-        <?php if($isDeveloper): ?>
+        <?php if($canViewSales): ?>
         <div class="recap-panel is-active"
              id="salesPanel"
              role="tabpanel"
@@ -173,12 +173,12 @@ $defaultTab = $isDeveloper ? 'sales' : 'tenant';
         </div>
         <?php endif; ?>
 
-        <div class="recap-panel<?= !$isDeveloper ? ' is-active' : '' ?>"
+        <div class="recap-panel<?= !$canViewSales ? ' is-active' : '' ?>"
              id="tenantPanel"
              role="tabpanel"
              aria-labelledby="tenantTab"
              data-recap-panel="tenant"
-             <?= $isDeveloper ? 'hidden' : '' ?>>
+             <?= $canViewSales ? 'hidden' : '' ?>>
             <div class="recap-filter-card">
                 <div class="recap-filter-heading">
                     <span class="recap-filter-icon" aria-hidden="true">
