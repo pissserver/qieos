@@ -445,8 +445,8 @@ while($supplier = mysqli_fetch_assoc($qSuppliers)){
 <!-- IMPORT RESTOCK MODAL -->
 <div class="modal fade" id="importRestockModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content stock-panel border-0">
-            <div class="panel-header panel-dark my-3 mx-3 restock-import-header">
+        <div class="modal-content stock-panel border-0 restock-import-modal">
+            <div class="panel-header panel-dark restock-import-header">
                 <div class="panel-left">
                     <div class="panel-icon"><i class="fas fa-file-import" aria-hidden="true"></i></div>
                     <div>

@@ -3,6 +3,12 @@
 include '../../sessions/session.php';
 include __DIR__ . '/recap-data-helper.php';
 
+if (!in_array(($user['role'] ?? ''), ['developer', 'staff kasir'], true)) {
+    http_response_code(403);
+    echo 'Rekap penjualan tidak tersedia untuk role ini.';
+    exit;
+}
+
 $firstDate = isset($_GET['first_date']) ? (string) $_GET['first_date'] : '';
 $lastDate = isset($_GET['last_date']) ? (string) $_GET['last_date'] : '';
 
