@@ -439,6 +439,14 @@
     color: #dc2626;
 }
 
+.cw-delete-button {
+    width: 44px;
+    padding: 0 !important;
+    border-color: #fecaca !important;
+    background: #fff7f7;
+    color: #dc2626;
+}
+
 .cw-order-detail {
     margin-top: 10px;
     padding: 9px 10px;
@@ -620,6 +628,10 @@
         min-height: 32px;
         padding: 0 8px;
         font-size: 10px;
+    }
+
+    .cw-card-actions .cw-delete-button {
+        min-height: 44px;
     }
 
     .cw-card-actions {
