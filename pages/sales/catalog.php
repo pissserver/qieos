@@ -345,7 +345,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             ['additional', '➕', 'Additional'],
         ]; ?>
 
-        <div class="container-fluid px-0 mt-5 mb-4">
+        <div class="container-fluid px-0 mt-5 mb-4" id="catalogContent">
 
             <!-- ===== HERO: TITLE + SEARCH + SORT (satu panel premium) ===== -->
             <div class="catalog-hero mb-4">
@@ -358,7 +358,10 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                     </div>
                     <div class="ch-text">
                         <div class="ch-title">Katalog Produk</div>
-                        <div class="ch-sub">Kelola produk siap dijual</div>
+                        <div class="ch-sub">
+                            <span class="ch-sub-count"><?= count($items); ?></span>
+                            <span>produk siap dijual</span>
+                        </div>
                     </div>
                     <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
                     <div class="catalog-hero-actions">
@@ -376,12 +379,17 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
 
                 <div class="ch-tools">
                     <div class="ch-search">
-                        <i class="fas fa-search"></i>
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <label class="visually-hidden" for="search">Cari produk</label>
                         <input
                             type="text"
                             id="search"
                             placeholder="Cari produk..."
+                            autocomplete="off"
                             oninput="scheduleCatalogFilters()">
+                        <button type="button" class="ch-search-clear" id="catalogSearchClear" aria-label="Hapus pencarian produk" title="Hapus pencarian" hidden>
+                            <i class="fas fa-xmark" aria-hidden="true"></i>
+                        </button>
                     </div>
 
                     <div class="ch-sort">
@@ -394,7 +402,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                 <i class="fas fa-clock"></i><span>Terbaru</span>
                             </button>
                             <button class="ch-seg-btn" data-sort="low" onclick="sortProduct('low',this)">
-                                <i class="fas fa-arrow-down"></i><span>Harga</span>
+                                <i class="fas fa-arrow-down"></i><span>Terendah</span>
                             </button>
                             <button class="ch-seg-btn" data-sort="high" onclick="sortProduct('high',this)">
                                 <i class="fas fa-arrow-up"></i><span>Tertinggi</span>
@@ -666,6 +674,21 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             </div>
         </div>
     </main>
+
+    <div class="catalog-mobile-search" id="catalogMobileSearch" role="search" aria-label="Pencarian katalog" aria-hidden="true">
+        <span class="catalog-mobile-search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
+        <label class="visually-hidden" for="catalogMobileSearchInput">Cari produk</label>
+        <input
+            type="text"
+            id="catalogMobileSearchInput"
+            placeholder="Cari produk..."
+            inputmode="search"
+            autocomplete="off"
+            tabindex="-1">
+        <button type="button" class="catalog-mobile-search-clear" id="catalogMobileSearchClear" aria-label="Hapus pencarian produk" title="Hapus pencarian" hidden>
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
 
     <div class="modal fade catalog-product-modal" id="catalogProductDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="catalogProductDetailTitle">
         <div class="modal-dialog catalog-product-dialog">
@@ -1292,7 +1315,6 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
 
         let activeCategory = 'all';
         let catalogFilterTimer = null;
-
         function scheduleCatalogFilters() {
             window.clearTimeout(catalogFilterTimer);
             catalogFilterTimer = window.setTimeout(applyFilters, 120);
@@ -1306,7 +1328,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         }
 
         function applyFilters() {
-            let keyword = document.getElementById('search').value.toLowerCase();
+            let keyword = document.getElementById('search').value.trim().toLowerCase();
             let category = activeCategory;
             let items = document.querySelectorAll('.product-item');
             let found = false;
@@ -2649,6 +2671,100 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 viewport.addEventListener('scroll', updateCartNavVisibility);
             }
             window.addEventListener('resize', updateCartNavVisibility);
+        })();
+    </script>
+
+    <script>
+        (function() {
+            var headerSearch = document.getElementById('search');
+            var headerSearchWrap = headerSearch && headerSearch.closest('.ch-search');
+            var headerClear = document.getElementById('catalogSearchClear');
+            var floatingSearch = document.getElementById('catalogMobileSearch');
+            var floatingInput = document.getElementById('catalogMobileSearchInput');
+            var floatingClear = document.getElementById('catalogMobileSearchClear');
+            var mobileNavbar = document.querySelector('.navbar-theme-primary');
+            var contentScroller = document.querySelector('main.content');
+            var mobileViewport = window.matchMedia('(max-width: 991.98px)');
+            var updateFrame = null;
+
+            if (!headerSearch || !headerSearchWrap || !headerClear ||
+                !floatingSearch || !floatingInput || !floatingClear) return;
+
+            function updateSearchClearButtons() {
+                var hasSearchTerm = headerSearch.value.length > 0;
+                headerClear.hidden = !hasSearchTerm;
+                floatingClear.hidden = !hasSearchTerm;
+            }
+
+            function updateFloatingSearch() {
+                updateFrame = null;
+                var navbarBottom = mobileNavbar ? mobileNavbar.getBoundingClientRect().bottom : 0;
+                floatingSearch.style.setProperty('--catalog-mobile-search-top', (navbarBottom + 8) + 'px');
+
+                var searchRect = headerSearchWrap.getBoundingClientRect();
+                var headerSearchVisible = searchRect.bottom > navbarBottom + 2 && searchRect.top < window.innerHeight;
+                var floatingHasFocus = floatingSearch.contains(document.activeElement);
+                if (floatingHasFocus && !mobileViewport.matches) {
+                    headerSearch.focus({ preventScroll: true });
+                    floatingHasFocus = false;
+                }
+                var shouldShow = mobileViewport.matches && (!headerSearchVisible || floatingHasFocus);
+
+                floatingSearch.classList.toggle('is-visible', shouldShow);
+                floatingSearch.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
+                floatingInput.tabIndex = shouldShow ? 0 : -1;
+            }
+
+            function scheduleFloatingSearchUpdate() {
+                if (updateFrame !== null) return;
+                updateFrame = window.requestAnimationFrame(updateFloatingSearch);
+            }
+
+            headerSearch.addEventListener('input', function() {
+                floatingInput.value = headerSearch.value;
+                updateSearchClearButtons();
+            });
+
+            floatingInput.addEventListener('input', function() {
+                headerSearch.value = floatingInput.value;
+                updateSearchClearButtons();
+                scheduleCatalogFilters();
+            });
+
+            function clearCatalogSearch(input) {
+                headerSearch.value = '';
+                floatingInput.value = '';
+                updateSearchClearButtons();
+                scheduleCatalogFilters();
+                input.focus({ preventScroll: true });
+            }
+
+            headerClear.addEventListener('click', function() {
+                clearCatalogSearch(headerSearch);
+            });
+
+            floatingClear.addEventListener('click', function() {
+                clearCatalogSearch(floatingInput);
+            });
+
+            floatingSearch.addEventListener('focusout', function() {
+                window.setTimeout(scheduleFloatingSearchUpdate, 0);
+            });
+
+            if (contentScroller) {
+                contentScroller.addEventListener('scroll', scheduleFloatingSearchUpdate, { passive: true });
+            } else {
+                window.addEventListener('scroll', scheduleFloatingSearchUpdate, { passive: true });
+            }
+            window.addEventListener('resize', scheduleFloatingSearchUpdate);
+            if (mobileViewport.addEventListener) {
+                mobileViewport.addEventListener('change', scheduleFloatingSearchUpdate);
+            } else if (mobileViewport.addListener) {
+                mobileViewport.addListener(scheduleFloatingSearchUpdate);
+            }
+            floatingInput.value = headerSearch.value;
+            updateSearchClearButtons();
+            scheduleFloatingSearchUpdate();
         })();
     </script>
 

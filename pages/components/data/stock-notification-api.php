@@ -21,6 +21,7 @@ if ($role === 'staff kasir') {
             FROM products p
             INNER JOIN sales_stock ss ON ss.product_id = p.id
             WHERE p.category != 'Additional'
+              AND p.deleted_at IS NULL
             GROUP BY p.id
         ) t
         WHERE t.stock <= IFNULL(t.low_stock_kantin, 0)
@@ -40,6 +41,7 @@ if ($role === 'staff kasir') {
             LEFT JOIN purchase_items pi ON pi.product_id = p.id AND pi.deleted_at IS NULL
             LEFT JOIN purchases pu ON pu.id = pi.purchase_id AND pu.deleted_at IS NULL
             WHERE p.category != 'Additional'
+              AND p.deleted_at IS NULL
             GROUP BY p.id
         ) t
         WHERE t.stock <= IFNULL(t.low_stock, 0)
