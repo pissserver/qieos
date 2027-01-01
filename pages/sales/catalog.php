@@ -1623,6 +1623,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         const catalogWaitingEndpoint = 'catalog-waiting-orders.php';
         const catalogWaitingCountEndpoint = 'catalog-waiting-count.php';
         const catalogWaitingUpdateEndpoint = 'catalog-waiting-order-update.php';
+        const catalogWaitingDeleteEndpoint = 'catalog-waiting-order-delete.php';
         const catalogCustomerLoadFailed = <?= $catalogCustomerLoadFailed ? 'true' : 'false'; ?>;
         const catalogOrderProducts = <?php echo json_encode($catalogOrderProducts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
         let catalogWaitingRequest = null;
@@ -1743,7 +1744,12 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                     </button>
                                     <?php if ($user['role'] === 'developer') { ?>
                                     <button type="button" class="cw-cancel-button" data-waiting-action="cancel" aria-label="Batalkan pesanan">
-                                        <i class="fas fa-ban" aria-hidden="true"></i>
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                    <?php } ?>
+                                    <?php if ($user['role'] === 'staff kasir') { ?>
+                                    <button type="button" class="cw-delete-button" data-waiting-action="delete" aria-label="Hapus pesanan">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
                                     </button>
                                     <?php } ?>
                                 </div>
@@ -2312,6 +2318,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 if (button.dataset.waitingAction === 'edit') openCatalogWaitingOrder(orderId);
                 if (button.dataset.waitingAction === 'pay') payCatalogWaitingOrder(orderId, code);
                 if (button.dataset.waitingAction === 'cancel') cancelCatalogWaitingOrder(orderId, code);
+                if (button.dataset.waitingAction === 'delete') deleteCatalogWaitingOrder(orderId, code);
             });
         }
 
@@ -2436,6 +2443,42 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
             });
         }
 
+        function deleteCatalogWaitingOrder(orderId, code) {
+            QConfirm('Hapus Pesanan?', 'Pesanan ' + code + ' dan seluruh itemnya akan dihapus permanen.', {
+                confirmText: 'Hapus',
+                icon: 'fa-trash',
+                confirmClass: 'q-confirm-btn-danger',
+                iconClass: 'q-confirm-icon-danger'
+            }).then(confirmed => {
+                if (!confirmed) return;
+                fetch(catalogWaitingDeleteEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ order_id: orderId })
+                })
+                    .then(response => response.json().then(data => {
+                        if (!response.ok || data.status !== 'success') {
+                            throw new Error(data.message || 'Pesanan gagal dihapus.');
+                        }
+                        return data;
+                    }))
+                    .then(() => {
+                        catalogWaitingOrders = catalogWaitingOrders.filter(order => Number(order.id) !== Number(orderId));
+                        updateCatalogWaitingBadge(catalogWaitingOrders.length);
+                        document.getElementById('catalogWaitingCount').textContent = String(catalogWaitingOrders.length);
+                        renderCatalogWaitingOrders();
+                        QToast('Berhasil!', 'Pesanan ' + code + ' telah dihapus.', 'success');
+                        refreshCatalogStockAvailability();
+                        try {
+                            localStorage.setItem('qieos_delete_ping', orderId + ':' + Date.now());
+                        } catch (error) {
+                            console.warn('Gagal mengirim pembaruan penghapusan ke tab lain.', error);
+                        }
+                    })
+                    .catch(error => QToast('Gagal!', error.message || 'Pesanan gagal dihapus.', 'error'));
+            });
+        }
+
         document.addEventListener('qieos:order-created', function() {
             syncStock();
             refreshCatalogStockAvailability();
@@ -2447,7 +2490,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         });
 
         window.addEventListener('storage', function(event) {
-            if (event.key === 'qieos_order_ping' || event.key === 'qieos_cancel_ping') {
+            if (event.key === 'qieos_order_ping' || event.key === 'qieos_cancel_ping' || event.key === 'qieos_delete_ping') {
                 refreshCatalogWaitingCount();
                 refreshCatalogStockAvailability();
             }
