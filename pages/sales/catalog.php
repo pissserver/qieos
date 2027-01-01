@@ -1723,15 +1723,72 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                 return;
             }
 
-            list.innerHTML = catalogWaitingOrders.map(order => `
+            if (!list.querySelector('#catalogWaitingSearch')) {
+                list.innerHTML = `
+                    <div class="catalog-waiting-search">
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        <input type="search" id="catalogWaitingSearch" aria-label="Cari pesanan berdasarkan kode, tanggal, nama customer, atau harga" placeholder="Cari kode, tanggal, customer, harga..." autocomplete="off">
+                        <span class="catalog-waiting-search-count" id="catalogWaitingSearchCount" aria-live="polite"></span>
+                        <button type="button" class="catalog-waiting-search-clear" id="catalogWaitingSearchClear" aria-label="Hapus pencarian" title="Hapus pencarian" hidden>
+                            <i class="fas fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="catalog-waiting-results" id="catalogWaitingResults"></div>`;
+            }
+
+            renderCatalogWaitingResults();
+        }
+
+        function renderCatalogWaitingResults() {
+            const results = document.getElementById('catalogWaitingResults');
+            const search = document.getElementById('catalogWaitingSearch');
+            const count = document.getElementById('catalogWaitingSearchCount');
+            const clearButton = document.getElementById('catalogWaitingSearchClear');
+            if (!results || !search || !count || !clearButton) return;
+
+            const query = search.value.trim().toLocaleLowerCase('id-ID');
+            clearButton.hidden = !query;
+            const filteredOrders = query
+                ? catalogWaitingOrders.filter(order => {
+                    const amount = Number(order.total) || 0;
+                    const formattedAmount = amount.toLocaleString('id-ID');
+                    const searchableText = [
+                        order.code,
+                        order.tanggal,
+                        order.customer_name || 'Tanpa customer',
+                        String(amount),
+                        formattedAmount,
+                        'Rp ' + formattedAmount
+                    ].join(' ').toLocaleLowerCase('id-ID');
+                    return searchableText.includes(query);
+                })
+                : catalogWaitingOrders;
+            count.textContent = query
+                ? `${filteredOrders.length} dari ${catalogWaitingOrders.length} pesanan`
+                : `${catalogWaitingOrders.length} pesanan`;
+
+            if (!filteredOrders.length) {
+                results.innerHTML = `
+                    <div class="catalog-waiting-empty catalog-waiting-no-results">
+                        <span><i class="fas fa-magnifying-glass" aria-hidden="true"></i></span>
+                        <strong>Pesanan tidak ditemukan</strong>
+                        <small>Coba kata kunci lain seperti kode, tanggal, nama customer, atau nominal.</small>
+                        <button type="button" class="catalog-waiting-search-reset" data-clear-waiting-search>
+                            <i class="fas fa-xmark" aria-hidden="true"></i> Hapus pencarian
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            results.innerHTML = filteredOrders.map(order => `
                         <article class="catalog-waiting-card" data-order-id="${Number(order.id)}" data-order-code="${catalogWaitingEscape(order.code)}">
                             <div class="cw-card-top">
-                                <div class="cw-order-code"><i class="fas fa-receipt" aria-hidden="true"></i> ${catalogWaitingEscape(order.code)}</div>
+                                <div class="cw-order-primary"><i class="fas fa-user" aria-hidden="true"></i> ${catalogWaitingEscape(order.customer_name || 'Tanpa customer')}</div>
                                 <span class="cw-waiting-badge"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Waiting</span>
                             </div>
                             <div class="cw-order-meta">
                                 <span><i class="fas fa-calendar-day" aria-hidden="true"></i> ${catalogWaitingEscape(order.tanggal)}</span>
-                                <span><i class="fas fa-user" aria-hidden="true"></i> ${catalogWaitingEscape(order.customer_name || 'Tanpa customer')}</span>
+                                <span class="cw-order-code-meta"><i class="fas fa-receipt" aria-hidden="true"></i> ${catalogWaitingEscape(order.code)}</span>
                             </div>
                             <div class="cw-card-bottom">
                                 <strong>Rp ${Number(order.total).toLocaleString('id-ID')}</strong>
@@ -2309,7 +2366,19 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
 
         const catalogWaitingListElement = document.getElementById('catalogWaitingList');
         if (catalogWaitingListElement) {
+            catalogWaitingListElement.addEventListener('input', function(event) {
+                if (event.target.id === 'catalogWaitingSearch') renderCatalogWaitingResults();
+            });
             catalogWaitingListElement.addEventListener('click', function(event) {
+                if (event.target.closest('[data-clear-waiting-search], #catalogWaitingSearchClear')) {
+                    const search = document.getElementById('catalogWaitingSearch');
+                    if (search) {
+                        search.value = '';
+                        renderCatalogWaitingResults();
+                        search.focus();
+                    }
+                    return;
+                }
                 const button = event.target.closest('[data-waiting-action]');
                 const card = button && button.closest('.catalog-waiting-card');
                 if (!card) return;

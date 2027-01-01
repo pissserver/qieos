@@ -351,7 +351,7 @@
     gap: 10px;
 }
 
-.cw-order-code {
+.cw-order-primary {
     overflow: hidden;
     color: #1e293b;
     font-size: 13px;
@@ -360,7 +360,7 @@
     white-space: nowrap;
 }
 
-.cw-order-code i {
+.cw-order-primary i {
     margin-right: 5px;
     color: #818cf8;
 }
@@ -387,6 +387,12 @@
 .cw-order-meta i {
     margin-right: 4px;
     color: #94a3b8;
+}
+
+.cw-order-code-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .cw-card-bottom {
@@ -726,6 +732,83 @@
     gap: 10px;
 }
 
+.catalog-waiting-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 48px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 0 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 5px 16px rgba(15, 23, 42, .045);
+    backdrop-filter: blur(12px);
+}
+
+.catalog-waiting-search > i {
+    flex: 0 0 auto;
+    color: #818cf8;
+    font-size: 14px;
+}
+
+.catalog-waiting-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #1e293b;
+    font-size: 13px;
+}
+
+.catalog-waiting-search input::placeholder {
+    color: #94a3b8;
+}
+
+.catalog-waiting-search:focus-within {
+    border-color: #a5b4fc;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .12), 0 5px 16px rgba(15, 23, 42, .045);
+}
+
+.catalog-waiting-search-count {
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.catalog-waiting-search-clear {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+}
+
+.catalog-waiting-search-clear:hover,
+.catalog-waiting-search-clear:focus-visible {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.catalog-waiting-results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 .catalog-editor-customer {
     padding: 12px 13px;
     border: 1px solid #e1e6f0;
@@ -781,7 +864,7 @@
     gap: 12px;
 }
 
-.cw-order-code {
+.cw-order-primary {
     color: #1e293b;
 }
 
@@ -808,6 +891,51 @@
 .cw-pay-button {
     background: linear-gradient(135deg, #4f46e5, #7c3aed);
     box-shadow: 0 4px 12px rgba(79, 70, 229, .2);
+}
+
+.catalog-waiting-no-results {
+    min-height: clamp(220px, 30vh, 300px);
+    flex: 1 0 auto;
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+.catalog-waiting-no-results > span {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    font-size: 21px;
+}
+
+.catalog-waiting-no-results strong {
+    font-size: 15px;
+}
+
+.catalog-waiting-no-results small {
+    max-width: 300px;
+    font-size: 12px;
+}
+
+.catalog-waiting-search-reset {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 5px;
+    padding: 0 14px;
+    border: 1px solid #e0e7ff;
+    border-radius: 11px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.catalog-waiting-search-reset:hover,
+.catalog-waiting-search-reset:focus-visible {
+    border-color: #c7d2fe;
+    background: #e0e7ff;
 }
 
 .catalog-order-editor {
