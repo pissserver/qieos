@@ -39,7 +39,7 @@ include '../../sessions/session.php';
     </div>
 
     <div id="tpwBtnContainer" style="display:none;">
-        <?php if(in_array($user['role'], ['staff kasir', 'developer'])): ?>
+        <?php if(in_array($user['role'], ['staff kasir', 'developer', 'administrator'], true)): ?>
         <button type="button" class="tpw-add-btn addPaymentBtn" data-tenant-id="<?= $tenant_id ?>" data-type="<?= $type ?>">
             <i class="fas fa-plus-circle"></i>
             <span>Tambah Pembayaran</span>

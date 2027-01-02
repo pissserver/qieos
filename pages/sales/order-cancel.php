@@ -1,7 +1,7 @@
 <?php
     include '../../sessions/session.php';
 
-    if ($user['role'] !== 'developer') {
+    if (!in_array($user['role'], ['developer', 'administrator'], true)) {
         echo json_encode([
             "status" => "error",
             "message" => "Akses ditolak"

@@ -2,6 +2,15 @@
     include '../../sessions/session.php';
     header('Content-Type: application/json');
 
+    if (!in_array($user['role'], ['developer', 'administrator'], true)) {
+        http_response_code(403);
+        echo json_encode([
+            'status' => 'error',
+            'message' => 'Akses ditolak.'
+        ]);
+        exit;
+    }
+
     if ($_GET['action'] == 'store') {
 
         $update_name    = mysqli_real_escape_string($conn, $_POST['update_name']);

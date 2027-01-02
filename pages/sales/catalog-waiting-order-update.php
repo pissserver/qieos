@@ -3,7 +3,7 @@ include '../../sessions/session.php';
 
 header('Content-Type: application/json');
 
-if ($user['role'] !== 'developer' && $user['role'] !== 'staff kasir') {
+if (!in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) {
     http_response_code(403);
     echo json_encode(["status" => "error", "message" => "Akses ditolak"]);
     exit;

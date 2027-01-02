@@ -25,7 +25,7 @@ if ($role !== 'staff kasir') {
     array_unshift($pages, $badge('Overview', BASE_URL . '/pages/dashboard.php', 'fas fa-gauge-high', 'Halaman'));
 }
 
-if ($role === 'developer') {
+if ($role === 'developer' || $role === 'administrator') {
     $pages = array_merge($pages, [
         $badge('Master Produk', BASE_URL . '/pages/master/master-product.php', 'fas fa-boxes-stacked', 'Master Data'),
         $badge('Master Unit', BASE_URL . '/pages/master/master-unit.php', 'fas fa-ruler-combined', 'Master Data'),
@@ -40,24 +40,6 @@ if ($role === 'developer') {
         $badge('Checkout', BASE_URL . '/pages/checkout.php', 'fas fa-credit-card', 'Penjualan'),
         $badge('Tenant', BASE_URL . '/pages/tenant/tenant.php', 'fas fa-store', 'Tenant'),
         $badge('Rekap Penjualan & Tenant', BASE_URL . '/pages/recap/recap.php', 'fas fa-clipboard-list', 'Rekap'),
-        $badge('Laporan Penjualan', BASE_URL . '/pages/report/report-sales.php', 'fas fa-chart-bar', 'Laporan'),
-        $badge('Laporan Tenant', BASE_URL . '/pages/report/report-tenant.php', 'fas fa-file-invoice-dollar', 'Laporan'),
-        $badge('Master User', BASE_URL . '/pages/master/master-user.php', 'fas fa-users-cog', 'Management'),
-        $badge('Update', BASE_URL . '/pages/other/update.php', 'fas fa-rocket', 'Sistem'),
-        $badge('Guide', BASE_URL . '/pages/other/guide.php', 'fas fa-book', 'Sistem'),
-        $badge('Database Schema', BASE_URL . '/pages/other/database-schema.php', 'fas fa-database', 'Sistem'),
-    ]);
-} elseif ($role === 'administrator') {
-    $pages = array_merge($pages, [
-        $badge('Master Produk', BASE_URL . '/pages/master/master-product.php', 'fas fa-boxes-stacked', 'Master Data'),
-        $badge('Master Unit', BASE_URL . '/pages/master/master-unit.php', 'fas fa-ruler-combined', 'Master Data'),
-        $badge('Master Supplier', BASE_URL . '/pages/master/master-supplier.php', 'fas fa-truck', 'Master Data'),
-        $badge('Master Customer', BASE_URL . '/pages/master/master-customer.php', 'fas fa-users', 'Master Data'),
-        $badge('Belanja & Restock', BASE_URL . '/pages/stock/restock.php', 'fas fa-cart-shopping', 'Stok Action'),
-        $badge('Detail Stok', BASE_URL . '/pages/stock/stock.php', 'fas fa-warehouse', 'Stok Action'),
-        $badge('Transfer Stok', BASE_URL . '/pages/stock/transfer.php', 'fas fa-truck-loading', 'Stok Action'),
-        $badge('Stok Kantin', BASE_URL . '/pages/sales/sales-stock.php', 'fas fa-store', 'Penjualan'),
-        $badge('Tenant', BASE_URL . '/pages/tenant/tenant.php', 'fas fa-store', 'Tenant'),
         $badge('Laporan Penjualan', BASE_URL . '/pages/report/report-sales.php', 'fas fa-chart-bar', 'Laporan'),
         $badge('Laporan Tenant', BASE_URL . '/pages/report/report-tenant.php', 'fas fa-file-invoice-dollar', 'Laporan'),
         $badge('Master User', BASE_URL . '/pages/master/master-user.php', 'fas fa-users-cog', 'Management'),

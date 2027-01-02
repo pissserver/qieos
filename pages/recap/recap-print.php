@@ -3,7 +3,7 @@
 include '../../sessions/session.php';
 include __DIR__ . '/recap-data-helper.php';
 
-if (!in_array(($user['role'] ?? ''), ['developer', 'staff kasir'], true)) {
+if (!in_array(($user['role'] ?? ''), ['developer', 'administrator', 'staff kasir'], true)) {
     http_response_code(403);
     echo 'Rekap penjualan tidak tersedia untuk role ini.';
     exit;
@@ -97,10 +97,7 @@ function recap_print_escape($value)
             <tr>
                 <td>
                     <strong><?= recap_print_escape($row['item_name']) ?></strong>
-                    <small>
-                        <?= $row['is_combo'] ? 'Racikan' : recap_print_escape($row['item_code'] ?: 'Produk') ?>
-                        · Kasir: <?= recap_print_escape($row['cashier_names'] ?: '-') ?>
-                    </small>
+                    <small><?= recap_print_escape($row['cashier_names'] ?: '-') ?></small>
                 </td>
                 <td class="c"><?= number_format($row['qty'], 0, ',', '.') ?></td>
                 <td class="r"><?= recap_print_escape(recap_print_rp($row['price'])) ?></td>

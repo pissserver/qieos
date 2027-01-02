@@ -21,7 +21,7 @@ try {
     }
 
     if ($tab === 'sales') {
-        if (!in_array(($user['role'] ?? ''), ['developer', 'staff kasir'], true)) {
+        if (!in_array(($user['role'] ?? ''), ['developer', 'administrator', 'staff kasir'], true)) {
             throw new RuntimeException('Rekap penjualan tidak tersedia untuk role ini.');
         }
         $data = recap_sales_data($conn, $firstDate, $lastDate);
