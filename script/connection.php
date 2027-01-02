@@ -13,6 +13,10 @@
         die("Connection failed: " . $conn->connect_error);
     }
 
+    if (!$conn->query("SET time_zone = '+07:00'")) {
+        die("Failed to set database timezone: " . $conn->error);
+    }
+
     // Auto-detect base URL untuk support deployment di berbagai environment
     // Development: /qieos | Production: akan auto-detect sesuai deployment path
     if (!defined('BASE_URL')) {
