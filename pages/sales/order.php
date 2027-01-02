@@ -3,7 +3,7 @@ include '../../sessions/session.php';
 
 $orderEditorProducts = [];
 $orderEditorProductsLoadFailed = false;
-if (in_array($user['role'], ['developer', 'staff kasir'], true)) {
+if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) {
     $productQuery = $conn->query("
         SELECT p.id, p.name, p.sell_price
         FROM products p

@@ -55,7 +55,7 @@ include '../../sessions/session.php';
 
                 <div class="mt-4 px-4">
                     <!-- Button Add -->
-                    <?php if($user['role'] == 'developer') : ?>
+                    <?php if(in_array($user['role'], ['developer', 'administrator'], true)) : ?>
                     <div id="btnContainer" style="display:none;">
                         <button
                             type="button"

@@ -1,7 +1,7 @@
 <?php
 include '../../sessions/session.php';
 
-$canViewSales = in_array(($user['role'] ?? ''), ['developer', 'staff kasir'], true);
+$canViewSales = in_array(($user['role'] ?? ''), ['developer', 'administrator', 'staff kasir'], true);
 $defaultTab = $canViewSales ? 'sales' : 'tenant';
 ?>
 

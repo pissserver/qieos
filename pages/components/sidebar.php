@@ -137,7 +137,7 @@
             </a>
         </div>
 
-        <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+        <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
         <div class="mobile-omzet-card">
             <span class="mobile-omzet-icon"><i class="fas fa-coins" aria-hidden="true"></i></span>
             <span class="mobile-omzet-copy">
@@ -173,7 +173,7 @@
                 <!-- MASTER DATA -->
                 <li class="nav-title">MASTER</li>
 
-                <li class="nav-item <?= ($current_page == 'master-product.php') ? 'active' : ''; ?>">
+                <li class="nav-item <?= ($current_page == 'master-product.php' || $current_page == 'master-product-detail.php') ? 'active' : ''; ?>">
                     <a href="<?php echo BASE_URL; ?>/pages/master/master-product.php" class="nav-link" data-tooltip="Master Produk">
                         <span class="sidebar-icon"><i class="fas fa-boxes-stacked"></i></span>
                         <span class="sidebar-text">Master Produk</span>
@@ -244,6 +244,20 @@
                     </a>
                 </li>
 
+                <li class="nav-item <?= ($current_page == 'catalog.php') ? 'active' : ''; ?>">
+                    <a href="<?php echo BASE_URL; ?>/pages/sales/catalog.php" class="nav-link" data-tooltip="Katalog Produk">
+                        <span class="sidebar-icon"><i class="fas fa-book-open"></i></span>
+                        <span class="sidebar-text">Katalog Produk</span>
+                    </a>
+                </li>
+
+                <li class="nav-item <?= ($current_page == 'order.php') ? 'active' : ''; ?>">
+                    <a href="<?php echo BASE_URL; ?>/pages/sales/order.php" class="nav-link" data-tooltip="Pesanan">
+                        <span class="sidebar-icon"><i class="fas fa-receipt"></i></span>
+                        <span class="sidebar-text">Pesanan</span>
+                    </a>
+                </li>
+
                 <!-- TENANT -->
                 <li class="nav-title">TENANT</li>
 
@@ -251,6 +265,16 @@
                     <a href="<?php echo BASE_URL; ?>/pages/tenant/tenant.php" class="nav-link" data-tooltip="Tenant">
                         <span class="sidebar-icon"><i class="fas fa-store"></i></span>
                         <span class="sidebar-text">Tenant</span>
+                    </a>
+                </li>
+
+                <!-- REKAP -->
+                <li class="nav-title">REKAP</li>
+
+                <li class="nav-item <?= ($current_page == 'recap.php') ? 'active' : ''; ?>">
+                    <a href="<?php echo BASE_URL; ?>/pages/recap/recap.php" class="nav-link" data-tooltip="Penjualan & Tenant">
+                        <span class="sidebar-icon"><i class="fas fa-chart-bar"></i></span>
+                        <span class="sidebar-text">Penjualan & Tenant</span>
                     </a>
                 </li>
 

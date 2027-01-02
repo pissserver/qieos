@@ -177,14 +177,14 @@ function mpPagerHtml($page, $totalPage, $span)
                     </button>
                     <?php endif; ?>
 
-                    <?php if ($row['status_payment'] === 'waiting' && in_array($user['role'], ['developer', 'staff kasir'], true)): ?>
+                    <?php if ($row['status_payment'] === 'waiting' && in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)): ?>
                     <button class="btn-soft btn-edit-cust" onclick="openWaitingOrderEditor(<?= (int) $row['id']; ?>)">
                         <i class="fas fa-pen-to-square"></i> Edit
                     </button>
                     <?php endif; ?>
 
                     <?php if ($row['status_payment'] !== 'paid'): ?>
-                        <?php if ($user['role'] === 'developer'): ?>
+                        <?php if (in_array($user['role'], ['developer', 'administrator'], true)): ?>
                         <button class="btn-soft btn-cancel" onclick="cancelOrder(<?= $row['id']; ?>, '<?= $row['code']; ?>')">
                             <i class="fas fa-ban"></i> Cancel
                         </button>

@@ -108,7 +108,7 @@ foreach ($items as $item) {
 
 $catalogCustomers = [];
 $catalogCustomerLoadFailed = false;
-if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
+if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) {
     $customerQuery = $conn->query("
         SELECT id, name
         FROM customers
@@ -146,7 +146,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
         <?php $catalogCartEnabled = true; ?>
         <?php include '../components/navbar.php'; ?>
 
-        <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+        <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
         <div class="modal fade" id="cartModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
                 <div class="modal-content">
@@ -363,7 +363,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                             <span>produk siap dijual</span>
                         </div>
                     </div>
-                    <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+                    <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
                     <div class="catalog-hero-actions">
                         <button type="button" class="catalog-selection-mode-toggle is-auto" id="catalogSelectionModeToggle" onclick="toggleCatalogProductSelectionMode()" aria-label="Mode otomatis. Beralih ke manual" aria-pressed="true" title="Mode otomatis">
                             <i class="fas fa-cart-plus" aria-hidden="true"></i>
@@ -1821,7 +1821,7 @@ if ($user['role'] === 'developer' || $user['role'] === 'staff kasir') {
                                     <button type="button" class="cw-pay-button" data-waiting-action="pay">
                                         <i class="fas fa-check" aria-hidden="true"></i> Bayar
                                     </button>
-                                    <?php if ($user['role'] === 'developer') { ?>
+                                    <?php if (in_array($user['role'], ['developer', 'administrator'], true)) { ?>
                                     <button type="button" class="cw-cancel-button" data-waiting-action="cancel" aria-label="Batalkan pesanan">
                                         <i class="fas fa-trash" aria-hidden="true"></i>
                                     </button>

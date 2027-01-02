@@ -1,5 +1,10 @@
 <?php
 include '../../sessions/session.php';
+
+if (!in_array($user['role'], ['developer', 'administrator'], true)) {
+    http_response_code(403);
+    exit('Akses ditolak');
+}
 ?>
 
 <form id="addUpdateForm">

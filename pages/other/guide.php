@@ -82,8 +82,8 @@ $D['stok-kantin'] = g('fa-store', 'Stok Kantin', $base . '/pages/sales/sales-sto
     array('Sinkron stok gudang -> kantin', 'Ajukan pengisian (pending transfer)', 'Info low stock di kantin'));
 
 $D['katalog'] = g('fa-book-open', 'Katalog Produk', $base . '/pages/sales/catalog.php', $A,
-    'Beranda kasir: katalog produk untuk transaksi belanja. Pilih produk & qty, masukkan keranjang, lalu checkout.',
-    array('Klik produk untuk menambah ke keranjang', 'Atur qty langsung di keranjang', 'Checkout -> buat pesanan + struk'));
+    'Katalog produk untuk transaksi belanja. Pilih produk dan jumlahnya, lalu lanjutkan ke checkout.',
+    array('Pilih produk untuk memasukkannya ke keranjang', 'Atur jumlah dan customer di keranjang', 'Checkout untuk membuat pesanan dan struk'));
 
 $D['pesanan'] = g('fa-receipt', 'Pesanan', $base . '/pages/sales/order.php', $A,
     'Daftar pesanan real-time. Kelola status pembayaran, editing nama customer, hingga pencetakan struk.',
@@ -107,7 +107,7 @@ $D['laporan-tenant'] = g('fa-chart-line', 'Laporan Tenant', $base . '/pages/repo
 
 $D['update'] = g('fa-rocket', 'Update', $base . '/pages/other/update.php', $A,
     'Riwayat changelog / pembaruan sistem. Menampilkan versi, tanggal, dan daftar perubahan setiap rilis.',
-    array('Lihat riwayat update', 'Detail perubahan & fitur baru', '(Developer) mengelola changelog'));
+    array('Lihat riwayat update', 'Detail perubahan & fitur baru', 'Developer dan administrator dapat mengelola changelog'));
 
 $D['guide'] = g('fa-book', 'Guide', $base . '/pages/other/guide.php', $A,
     'Halaman ini. Petunjuk penggunaan setiap halaman Qieos sesuai role Anda.',
@@ -135,11 +135,12 @@ switch ($role) {
         break;
 
     case 'administrator':
-        $sections['UMUM'] = array('dashboard', 'pencarian', 'whatsnew', 'chat', 'profil');
+        $sections['UMUM'] = array('dashboard', 'pencarian', 'whatsnew', 'chat', 'keranjang', 'omzet', 'profil');
         $sections['MASTER'] = array('master-produk', 'master-unit', 'master-supplier', 'master-customer', 'master-user');
         $sections['STOK ACTION'] = array('restock', 'transfer-gudang', 'stok-gudang');
-        $sections['KANTIN'] = array('stok-kantin');
+        $sections['KANTIN'] = array('stok-kantin', 'katalog', 'pesanan');
         $sections['TENANT'] = array('tenant');
+        $sections['REKAP'] = array('rekap');
         $sections['LAPORAN'] = array('laporan-penjualan', 'laporan-tenant');
         $sections['LAINNYA'] = array('update', 'guide', 'database-schema');
         break;
@@ -259,6 +260,12 @@ function slugify($s) {
             <?php $i = 0; foreach ($keys as $k) :
                 $item = $D[$k];
                 $extra = ($k === 'tenant' && $role === 'staff kasir') ? 'Daftar Tenant' : $item['name'];
+                $description = $item['desc'];
+                $points = $item['points'];
+                if ($role === 'administrator' && $k === 'rekap') {
+                    $description = 'Ringkasan penjualan dan pembayaran tenant. Administrator dapat melihat kedua jenis rekap melalui tab terpisah.';
+                    $points = array('Lihat nominal, qty, dan produk atau racikan terjual', 'Filter periode penjualan dan pembayaran tenant', 'Cetak rekap penjualan maupun pembayaran tenant');
+                }
             ?>
             <article class="guide-card" style="--gs:linear-gradient(135deg,<?= $grad ?>);--i:<?= $i ?>;">
                 <div class="gc-top">
@@ -274,10 +281,10 @@ function slugify($s) {
                     </div>
                 </div>
 
-                <p class="gc-desc"><?= htmlspecialchars($item['desc']) ?></p>
+                <p class="gc-desc"><?= htmlspecialchars($description) ?></p>
 
                 <ul class="gc-points">
-                    <?php foreach ($item['points'] as $p) : ?>
+                    <?php foreach ($points as $p) : ?>
                         <li class="gp"><i class="fas fa-check"></i><?= htmlspecialchars($p) ?></li>
                     <?php endforeach; ?>
                 </ul>

@@ -66,7 +66,7 @@ if (!defined('BASE_URL')) {
             <span class="stock-notif-ring d-none" id="stockNotifRing"></span>
         </div>
 
-        <?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+        <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
 
         <?php if (!empty($catalogCartEnabled)) { ?>
         <button type="button" class="premium-action-btn catalog-navbar-cart d-none d-xl-flex"
@@ -75,7 +75,9 @@ if (!defined('BASE_URL')) {
             <span id="cart-count-desktop" class="cart-badge d-none" aria-live="polite">0</span>
         </button>
         <?php } ?>
+        <?php } ?>
 
+        <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
         <!-- OMZET -->
         <?php
         $today = date('Y-m-d');
@@ -188,7 +190,7 @@ if (!defined('BASE_URL')) {
     <div class="search-container">
         <div class="search-input-wrap">
             <i class="fas fa-search"></i>
-            <input type="text" class="search-input" id="searchInput" placeholder="Cari halaman, produk, tenant..." autocomplete="off" spellcheck="false">
+            <input type="text" class="search-input" id="searchInput" placeholder="Cari halaman, produk, supplier, customer, pesanan, tenant..." autocomplete="off" spellcheck="false">
             <button class="search-close-btn" onclick="closeSearch()">ESC</button>
         </div>
         <div class="search-body" id="searchBody">
@@ -219,6 +221,7 @@ if (!defined('BASE_URL')) {
     var allItems = [];
     var debounceTimer = null;
     var isSearchOpen = false;
+    var searchRequestId = 0;
     var recentSearches = JSON.parse(localStorage.getItem('qieos_recent_search') || '[]');
 
     function renderRecent(){
@@ -256,6 +259,7 @@ if (!defined('BASE_URL')) {
     }
 
     function doSearch(q){
+        var requestId = ++searchRequestId;
         if(!q || q.length < 1){
             results.innerHTML = '';
             countEl.textContent = '';
@@ -270,9 +274,13 @@ if (!defined('BASE_URL')) {
         countEl.textContent = '';
 
         fetch(BASE_URL + '/pages/components/data/search-api.php?q='+encodeURIComponent(q))
-        .then(function(r){ return r.json(); })
+        .then(function(r){
+            if(!r.ok) throw new Error('Pencarian gagal dimuat');
+            return r.json();
+        })
         .then(function(data){
-            if(data.status !== 'success') return;
+            if(requestId !== searchRequestId) return;
+            if(data.status !== 'success') throw new Error('Pencarian gagal dimuat');
             var r = data.results;
             var html = '';
             var total = 0;
@@ -371,6 +379,7 @@ if (!defined('BASE_URL')) {
             countEl.textContent = total + ' hasil ditemukan';
         })
         .catch(function(){
+            if(requestId !== searchRequestId) return;
             results.innerHTML = '<div class="search-empty"><i class="fas fa-exclamation-triangle"></i><p>Gagal memuat pencarian</p></div>';
         });
     }
@@ -397,6 +406,7 @@ if (!defined('BASE_URL')) {
     };
 
     window.closeSearch = function(){
+        searchRequestId++;
         overlay.classList.remove('active');
         isSearchOpen = false;
         input.value = '';
@@ -415,6 +425,7 @@ if (!defined('BASE_URL')) {
 
     input.addEventListener('input', function(){
         clearTimeout(debounceTimer);
+        searchRequestId++;
         var v = this.value.trim();
         debounceTimer = setTimeout(function(){ doSearch(v); }, 180);
     });
@@ -572,7 +583,7 @@ if (!defined('BASE_URL')) {
     if(mobileWnb) mobileWnb.addEventListener("click", showLatestUpdate);
 </script>
 
-<?php if ($user['role'] == 'developer' || $user['role'] == 'staff kasir') { ?>
+<?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
 <script>
     // Load cart from localStorage
     let cart = JSON.parse(localStorage.getItem('cart')) || [];
@@ -1277,6 +1288,30 @@ if (!defined('BASE_URL')) {
     let omzet = <?php echo $omzet; ?>;
     animateValue("omzet-today", omzet, 800); // cepat & smooth
     animateValue("omzet-today-mobile", omzet, 800);
+</script>
+<?php } ?>
+
+<?php if ($user['role'] === 'administrator') { ?>
+<script>
+(function () {
+    function refreshOmzet() {
+        fetch(BASE_URL + '/pages/components/data/get-omzet.php')
+            .then(function (response) {
+                if (!response.ok) throw new Error('Omzet tidak dapat dimuat');
+                return response.json();
+            })
+            .then(function (data) {
+                var omzet = document.getElementById('omzet-today');
+                if (omzet) omzet.textContent = data.omzet;
+            })
+            .catch(function (error) {
+                console.error('Gagal memperbarui omzet navbar:', error);
+            });
+    }
+
+    refreshOmzet();
+    window.setInterval(refreshOmzet, 30000);
+})();
 </script>
 <?php } ?>
 

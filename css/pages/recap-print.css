@@ -40,9 +40,9 @@ body{
 .print-title{
     margin-top:1mm;
     color:#0f172a;
-    font-size:10px;
+    font-size:9px;
     font-weight:900;
-    letter-spacing:.5px;
+    letter-spacing:.35px;
 }
 
 .print-period{
@@ -99,7 +99,7 @@ body{
 }
 
 .print-table th{
-    padding:1.5mm 1mm;
+    padding:1.8mm .8mm;
     border-top:.25mm solid #0f172a;
     border-bottom:.25mm solid #0f172a;
     color:#475569;
@@ -108,7 +108,7 @@ body{
 }
 
 .print-table td{
-    padding:1.8mm 1mm;
+    padding:2mm .8mm;
     border-bottom:.25mm solid #e2e8f0;
     color:#334155;
     font-size:7.5px;
@@ -117,21 +117,35 @@ body{
 }
 
 .print-table td:first-child{
-    width:42%;
+    width:32%;
+}
+
+.print-table th:nth-child(2),
+.print-table td:nth-child(2){
+    width:12%;
+}
+
+.print-table th:nth-child(3),
+.print-table td:nth-child(3){
+    width:25%;
+}
+
+.print-table th:nth-child(4),
+.print-table td:nth-child(4){
+    width:31%;
 }
 
 .print-table td strong{
     display:block;
     color:#0f172a;
-    font-size:6px;
-    line-height:1.15;
+    font-size:8px;
 }
 
 .print-table td small{
     display:block;
     margin-top:.5mm;
     color:#94a3b8;
-    font-size:6px;
+    font-size:6.5px;
 }
 
 .print-table .c{

@@ -113,7 +113,7 @@ include '../../sessions/session.php';
                     <i class="fas fa-eye"></i>
                 </button>
 
-                <?php if($user['role'] == 'developer') : ?>
+                <?php if(in_array($user['role'], ['developer', 'administrator'], true)) : ?>
                 <button class="action-btn btn-edit editUpdateBtn" data-id="<?= $d['id'] ?>">
                     <i class="fas fa-edit"></i>
                 </button>
