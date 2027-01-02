@@ -82,7 +82,7 @@ $title = $type === 'tenant' ? 'TENANT' : ($type === 'utility' ? 'AIR & LISTRIK' 
             <tr>
                 <td class="print-item-info">
                     <strong><?= recap_tenant_print_escape($row['tenant_name']) ?></strong>
-                    <small class="print-item-detail"><?= recap_tenant_print_escape(recap_tenant_print_date($row['payment_date'])) ?> · <?= recap_tenant_print_escape($row['cashier_name']) ?></small>
+                    <small class="print-item-detail"><?= recap_tenant_print_escape(recap_tenant_print_date($row['payment_date'])) ?><br><?= recap_tenant_print_escape($row['cashier_name']) ?></small>
                 </td>
                 <td class="print-item-values">
                     <small class="print-item-secondary"><?= recap_tenant_print_escape($row['payment_type_label']) ?></small>
