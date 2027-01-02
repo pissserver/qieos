@@ -360,7 +360,7 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                         <div class="ch-title">Katalog Produk</div>
                         <div class="ch-sub">
                             <span class="ch-sub-count"><?= count($items); ?></span>
-                            <span>produk siap dijual</span>
+                            <span>produk tersedia</span>
                         </div>
                     </div>
                     <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
@@ -393,7 +393,19 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                     </div>
 
                     <div class="ch-sort">
-                        <span class="ch-sort-lbl"><i class="fas fa-arrow-up-wide-short"></i> Urutkan</span>
+                        <div class="ch-sort-heading">
+                            <span class="ch-sort-lbl"><i class="fas fa-arrow-up-wide-short"></i> Urutkan</span>
+                            <div class="catalog-grid-mode" role="group" aria-label="Jumlah kolom katalog">
+                                <button type="button" class="catalog-grid-mode-button active" onclick="setCatalogGridColumns(2,this)" aria-label="Tampilkan 2 kolom" aria-pressed="true" title="2 kolom">
+                                    <i class="fas fa-table-cells-large" aria-hidden="true"></i>
+                                    <span>2</span>
+                                </button>
+                                <button type="button" class="catalog-grid-mode-button" onclick="setCatalogGridColumns(3,this)" aria-label="Tampilkan 3 kolom" aria-pressed="false" title="3 kolom">
+                                    <i class="fas fa-table-cells" aria-hidden="true"></i>
+                                    <span>3</span>
+                                </button>
+                            </div>
+                        </div>
                         <div class="ch-seg">
                             <button class="ch-seg-btn active" data-sort="name" onclick="sortProduct('name',this)">
                                 <i class="fas fa-text-width"></i><span>Nama</span>
@@ -445,6 +457,12 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                     $physicallyOutOfStock = $tracksStock && (int) $row['stock'] <= 0;
                     $stockReserved = $outOfStock && $reservedStock > 0;
                     $photoFile = basename(str_replace('\\', '/', (string) $row['photo']));
+                    $productName = trim((string) $row['name']);
+                    $emptyImageInitial = strtoupper(substr($productName, 0, 2));
+                    $isClubEmptyImage = preg_match('/^club\s*(\d+)/i', $productName, $clubMatch) === 1;
+                    if ($isClubEmptyImage) {
+                        $emptyImageInitial = 'C' . $clubMatch[1];
+                    }
                 ?>
 
                 <div class="product-item<?= $stockReserved ? ' stock-reserved' : ($outOfStock ? ' out-of-stock' : ''); ?>"
@@ -467,7 +485,7 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                                 <img src="../../assets/img/products/<?= $escapeCatalogHtml($photoFile); ?>"
                                     class="product-img" alt="<?= $escapeCatalogHtml($row['name']); ?>" loading="lazy" decoding="async">
                             <?php else: ?>
-                                <div class="product-img product-img-empty" aria-hidden="true"><?= $escapeCatalogHtml(strtoupper(substr(trim((string) $row['name']), 0, 2))); ?></div>
+                                <div class="product-img product-img-empty<?= $isClubEmptyImage ? ' product-img-empty-club' : '' ?>" aria-hidden="true"><?= $escapeCatalogHtml($emptyImageInitial); ?></div>
                             <?php endif; ?>
 
                             <?php if(!$isCombo): ?>
@@ -675,7 +693,7 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
         </div>
     </main>
 
-    <div class="catalog-mobile-search" id="catalogMobileSearch" role="search" aria-label="Pencarian katalog" aria-hidden="true">
+    <div class="catalog-mobile-search<?= in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true) ? ' has-waiting' : '' ?>" id="catalogMobileSearch" role="search" aria-label="Pencarian katalog" aria-hidden="true">
         <span class="catalog-mobile-search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
         <label class="visually-hidden" for="catalogMobileSearchInput">Cari produk</label>
         <input
@@ -689,6 +707,22 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
             <i class="fas fa-xmark" aria-hidden="true"></i>
         </button>
     </div>
+    <?php if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)) { ?>
+    <button
+        type="button"
+        class="catalog-waiting-trigger catalog-mobile-waiting-trigger"
+        id="catalogMobileWaitingTrigger"
+        data-bs-toggle="modal"
+        data-bs-target="#catalogWaitingModal"
+        onclick="loadCatalogWaitingOrders()"
+        aria-label="Tampilkan pesanan debt"
+        aria-hidden="true"
+        tabindex="-1"
+        title="Pesanan debt">
+        <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+        <span class="catalog-waiting-badge" id="catalogMobileWaitingBadge" hidden>0</span>
+    </button>
+    <?php } ?>
 
     <div class="modal fade catalog-product-modal" id="catalogProductDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="catalogProductDetailTitle">
         <div class="modal-dialog catalog-product-dialog">
@@ -1415,6 +1449,21 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
             return v > 0 ? v : 1;
         }
 
+        function setCatalogGridColumns(columns, btn) {
+            const selectedColumns = Number(columns);
+            if (selectedColumns !== 2 && selectedColumns !== 3) return;
+
+            const productGrid = document.getElementById('product-list');
+            if (!productGrid) return;
+
+            productGrid.classList.toggle('is-three-columns', selectedColumns === 3);
+            document.querySelectorAll('.catalog-grid-mode-button').forEach(button => {
+                const isActive = button === btn;
+                button.classList.toggle('active', isActive);
+                button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+        }
+
         function sortProduct(type, btn) {
 
             if(btn){
@@ -1666,15 +1715,19 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
         }
 
         function updateCatalogWaitingBadge(total) {
-            const badge = document.getElementById('catalogWaitingBadge');
-            const trigger = document.querySelector('.catalog-waiting-trigger');
-            if (!badge || !trigger) return;
+            const badges = document.querySelectorAll('.catalog-waiting-badge');
+            const triggers = document.querySelectorAll('.catalog-waiting-trigger');
+            if (!badges.length || !triggers.length) return;
             const count = Math.max(0, Number(total) || 0);
-            badge.textContent = count > 99 ? '99+' : String(count);
-            badge.hidden = count === 0;
-            trigger.setAttribute('aria-label', count
-                ? `Tampilkan ${count} pesanan debt`
-                : 'Tampilkan pesanan debt');
+            badges.forEach(badge => {
+                badge.textContent = count > 99 ? '99+' : String(count);
+                badge.hidden = count === 0;
+            });
+            triggers.forEach(trigger => {
+                trigger.setAttribute('aria-label', count
+                    ? `Tampilkan ${count} pesanan debt`
+                    : 'Tampilkan pesanan debt');
+            });
             if (catalogWaitingLastCount !== count) {
                 const status = document.getElementById('catalogWaitingStatus');
                 if (status) status.textContent = count
@@ -1820,6 +1873,9 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                                     </button>
                                     <button type="button" class="cw-pay-button" data-waiting-action="pay">
                                         <i class="fas fa-check" aria-hidden="true"></i> Bayar
+                                    </button>
+                                    <button type="button" class="cw-print-button" data-waiting-action="print" aria-label="Cetak struk" title="Cetak struk">
+                                        <i class="fas fa-print" aria-hidden="true"></i>
                                     </button>
                                     <?php if (in_array($user['role'], ['developer', 'administrator'], true)) { ?>
                                     <button type="button" class="cw-cancel-button" data-waiting-action="cancel" aria-label="Batalkan pesanan">
@@ -2408,9 +2464,20 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                 const code = card.dataset.orderCode;
                 if (button.dataset.waitingAction === 'edit') openCatalogWaitingOrder(orderId);
                 if (button.dataset.waitingAction === 'pay') payCatalogWaitingOrder(orderId, code);
+                if (button.dataset.waitingAction === 'print') printCatalogWaitingReceipt(orderId);
                 if (button.dataset.waitingAction === 'cancel') cancelCatalogWaitingOrder(orderId, code);
                 if (button.dataset.waitingAction === 'delete') deleteCatalogWaitingOrder(orderId, code);
             });
+        }
+
+        function printCatalogWaitingReceipt(orderId) {
+            const receiptUrl = '../receipt.php?id=' + encodeURIComponent(orderId);
+            const receiptWindow = window.open(receiptUrl, '_blank');
+            if (receiptWindow) {
+                receiptWindow.focus();
+            } else {
+                QToast('Popup diblokir', 'Izinkan popup di browser untuk mencetak struk.', 'warning');
+            }
         }
 
         function payCatalogWaitingOrder(orderId, code) {
@@ -2682,6 +2749,7 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
             var floatingSearch = document.getElementById('catalogMobileSearch');
             var floatingInput = document.getElementById('catalogMobileSearchInput');
             var floatingClear = document.getElementById('catalogMobileSearchClear');
+            var floatingWaitingTrigger = document.getElementById('catalogMobileWaitingTrigger');
             var mobileNavbar = document.querySelector('.navbar-theme-primary');
             var contentScroller = document.querySelector('main.content');
             var mobileViewport = window.matchMedia('(max-width: 991.98px)');
@@ -2700,6 +2768,9 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                 updateFrame = null;
                 var navbarBottom = mobileNavbar ? mobileNavbar.getBoundingClientRect().bottom : 0;
                 floatingSearch.style.setProperty('--catalog-mobile-search-top', (navbarBottom + 8) + 'px');
+                if (floatingWaitingTrigger) {
+                    floatingWaitingTrigger.style.setProperty('--catalog-mobile-search-top', (navbarBottom + 8) + 'px');
+                }
 
                 var searchRect = headerSearchWrap.getBoundingClientRect();
                 var headerSearchVisible = searchRect.bottom > navbarBottom + 2 && searchRect.top < window.innerHeight;
@@ -2713,6 +2784,11 @@ if (in_array($user['role'], ['developer', 'administrator', 'staff kasir'], true)
                 floatingSearch.classList.toggle('is-visible', shouldShow);
                 floatingSearch.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
                 floatingInput.tabIndex = shouldShow ? 0 : -1;
+                if (floatingWaitingTrigger) {
+                    floatingWaitingTrigger.classList.toggle('is-visible', shouldShow);
+                    floatingWaitingTrigger.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
+                    floatingWaitingTrigger.tabIndex = shouldShow ? 0 : -1;
+                }
             }
 
             function scheduleFloatingSearchUpdate() {

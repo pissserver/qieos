@@ -132,16 +132,27 @@ $details = mysqli_query($conn, "
         <div class="center">
 
             <div class="status">
-                LUNAS
+                <?php if ($order['status_payment'] === 'waiting'): ?>
+                    MENUNGGU PEMBAYARAN
+                <?php elseif ($order['status_payment'] === 'cancelled'): ?>
+                    DIBATALKAN
+                <?php else: ?>
+                    LUNAS
+                <?php endif; ?>
             </div>
 
         </div>
 
         <div class="footer">
-
-            Terima kasih atas pembelian Anda.<br>
-
-            Simpan struk ini sebagai bukti transaksi.
+            <?php if ($order['status_payment'] === 'waiting'): ?>
+                Pesanan ini belum dibayar.<br>
+                Struk ini bukan bukti pembayaran.
+            <?php elseif ($order['status_payment'] === 'cancelled'): ?>
+                Pesanan ini telah dibatalkan.
+            <?php else: ?>
+                Terima kasih atas pembelian Anda.<br>
+                Simpan struk ini sebagai bukti transaksi.
+            <?php endif; ?>
 
         </div>
 
