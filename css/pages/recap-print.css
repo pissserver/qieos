@@ -69,7 +69,7 @@ body{
 .print-meta{
     display:block;
     color:#64748b;
-    font-size:9px;
+    font-size:10px;
     font-weight:700;
     text-transform:uppercase;
 }
@@ -78,7 +78,7 @@ body{
     display:block;
     margin-top:.8mm;
     color:#0f172a;
-    font-size:11px;
+    font-size:15px;
     line-height:1.2;
 }
 
@@ -108,11 +108,11 @@ body{
 }
 
 .print-table .print-item-info{
-    width:55%;
+    width:52%;
 }
 
 .print-table .print-item-values{
-    width:45%;
+    width:48%;
     text-align:right;
     overflow-wrap:normal;
 }
@@ -120,7 +120,7 @@ body{
 .print-table td strong{
     display:block;
     color:#0f172a;
-    font-size:11px;
+    font-size:12px;
     line-height:1.15;
 }
 
@@ -133,15 +133,17 @@ body{
 }
 
 .print-table .print-item-detail{
-    font-size:9px;
+    font-size:10px;
+    font-weight:700;
 }
 
 .print-table .print-item-secondary{
-    font-size:10px;
+    font-size:11px;
+    font-weight:700;
 }
 
 .print-table .print-item-values strong{
-    font-size:10px;
+    font-size:15px;
     white-space:nowrap;
 }
 
