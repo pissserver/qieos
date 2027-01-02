@@ -71,32 +71,23 @@ $title = $type === 'tenant' ? 'TENANT' : ($type === 'utility' ? 'AIR & LISTRIK' 
         </div>
     </section>
 
-    <section class="print-meta">
-        <span>Rata-rata: <?= recap_tenant_print_escape(recap_tenant_print_rp($data['summary']['average'])) ?></span>
-    </section>
-
     <table class="print-table">
-        <thead>
-            <tr>
-                <th>Tenant</th>
-                <th>Jenis</th>
-                <th class="r">Nominal</th>
-            </tr>
-        </thead>
         <tbody>
         <?php if(empty($data['rows'])): ?>
             <tr>
-                <td colspan="3" class="print-empty">Tidak ada pembayaran pada periode ini.</td>
+                <td colspan="2" class="print-empty">Tidak ada pembayaran pada periode ini.</td>
             </tr>
         <?php else: ?>
             <?php foreach($data['rows'] as $row): ?>
             <tr>
-                <td>
+                <td class="print-item-info">
                     <strong><?= recap_tenant_print_escape($row['tenant_name']) ?></strong>
-                    <small><?= recap_tenant_print_escape(recap_tenant_print_date($row['payment_date'])) ?> · <?= recap_tenant_print_escape($row['cashier_name']) ?></small>
+                    <small class="print-item-detail"><?= recap_tenant_print_escape(recap_tenant_print_date($row['payment_date'])) ?> · <?= recap_tenant_print_escape($row['cashier_name']) ?></small>
                 </td>
-                <td><?= recap_tenant_print_escape($row['payment_type_label']) ?></td>
-                <td class="r"><strong><?= recap_tenant_print_escape(recap_tenant_print_rp($row['nominal'])) ?></strong></td>
+                <td class="print-item-values">
+                    <small class="print-item-secondary"><?= recap_tenant_print_escape($row['payment_type_label']) ?></small>
+                    <strong><?= recap_tenant_print_escape(recap_tenant_print_rp($row['nominal'])) ?></strong>
+                </td>
             </tr>
             <?php endforeach; ?>
         <?php endif; ?>

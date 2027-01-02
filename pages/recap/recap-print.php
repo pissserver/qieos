@@ -79,29 +79,22 @@ function recap_print_escape($value)
     </section>
 
     <table class="print-table">
-        <thead>
-            <tr>
-                <th>Produk</th>
-                <th class="c">Qty</th>
-                <th class="r">Harga</th>
-                <th class="r">Nominal</th>
-            </tr>
-        </thead>
         <tbody>
         <?php if(empty($data['rows'])): ?>
             <tr>
-                <td colspan="4" class="print-empty">Tidak ada penjualan pada periode ini.</td>
+                <td colspan="2" class="print-empty">Tidak ada penjualan pada periode ini.</td>
             </tr>
         <?php else: ?>
             <?php foreach($data['rows'] as $row): ?>
             <tr>
-                <td>
+                <td class="print-item-info">
                     <strong><?= recap_print_escape($row['item_name']) ?></strong>
-                    <small><?= recap_print_escape($row['cashier_names'] ?: '-') ?></small>
+                    <small class="print-item-detail"><?= recap_print_escape($row['cashier_names'] ?: '-') ?></small>
                 </td>
-                <td class="c"><?= number_format($row['qty'], 0, ',', '.') ?></td>
-                <td class="r"><?= recap_print_escape(recap_print_rp($row['price'])) ?></td>
-                <td class="r"><strong><?= recap_print_escape(recap_print_rp($row['nominal'])) ?></strong></td>
+                <td class="print-item-values">
+                    <small class="print-item-secondary">Qty <?= number_format($row['qty'], 0, ',', '.') ?> x <?= number_format($row['price'], 0, ',', '.') ?></small>
+                    <strong><?= recap_print_escape(recap_print_rp($row['nominal'])) ?></strong>
+                </td>
             </tr>
             <?php endforeach; ?>
         <?php endif; ?>
